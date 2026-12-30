@@ -1,0 +1,3353 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Baldur's Gate 3 — Chaos Run &amp; Multiclass Randomizer</title>
+
+  <!-- Google Fonts: Cinzel for BG3 Fantasy Headers & Inter for Crisp UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Cinzel', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#0b0c10',
+            slateDark: '#13161f',
+            slateCard: '#191d29',
+            goldAccent: '#d4af37',
+            goldBright: '#f3d06b',
+            crimsonDark: '#4a0e17',
+            crimsonAccent: '#991b1b',
+          },
+          boxShadow: {
+            gold: '0 0 18px rgba(212, 175, 55, 0.18)',
+            crimson: '0 0 18px rgba(153, 27, 27, 0.35)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #0b0c10;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(212, 175, 55, 0.06) 0%, transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(153, 27, 27, 0.09) 0%, transparent 45%),
+        radial-gradient(circle at 50% 90%, rgba(88, 28, 135, 0.08) 0%, transparent 50%);
+      color: #e5e7eb;
+    }
+
+    .gold-border {
+      border: 1px solid rgba(212, 175, 55, 0.32);
+    }
+
+    .gold-border-bright {
+      border: 1px solid rgba(243, 208, 107, 0.65);
+    }
+
+    @keyframes d20Spin {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(90deg) scale(1.15); }
+      50% { transform: rotate(180deg) scale(0.95); }
+      75% { transform: rotate(270deg) scale(1.15); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+
+    .animate-d20 {
+      animation: d20Spin 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-entry {
+      animation: fadeSlideIn 0.28s ease-out forwards;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #13161f;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(212, 175, 55, 0.6);
+    }
+  </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Top Header Bar -->
+  <header class="sticky top-0 z-30 bg-obsidian/90 backdrop-blur-md border-b border-amber-500/25 shadow-lg">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Title & Subtitle -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="header-d20-icon" class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 to-red-900/40 gold-border flex items-center justify-center text-amber-400 shrink-0 shadow-gold">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+            <polyline points="12 2 12 12 21 7"></polyline>
+            <polyline points="12 12 3 7"></polyline>
+            <polyline points="12 12 12 22"></polyline>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-serif text-lg sm:text-2xl font-extrabold tracking-wide bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-500 bg-clip-text text-transparent truncate">
+            BG3 Chaos Run Randomizer
+          </h1>
+          <div class="flex items-center gap-2 flex-wrap">
+            <p class="text-[11px] sm:text-xs text-gray-400 hidden sm:block">
+              Custom Char Creator • Patch 8 Subclasses • Act Forced Rerolls • Zero-Decision Picks
+            </p>
+            <!-- Active Run Name Pill -->
+            <button onclick="openSaveLoadModal('save')" title="Click to rename or save this run" class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-950/60 hover:bg-amber-900/70 border border-amber-600/35 text-[11px] text-amber-200 transition cursor-pointer max-w-[220px]">
+              <span class="opacity-70">Run:</span>
+              <span id="active-run-name-label" class="font-semibold truncate">Honour Chaos Co-op</span>
+              <span class="text-amber-400 text-[10px]">✎</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Global Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openSaveLoadModal('save')" class="px-3 py-2 rounded-lg font-semibold text-xs sm:text-sm bg-emerald-950/85 hover:bg-emerald-900 text-emerald-200 border border-emerald-500/45 transition cursor-pointer flex items-center gap-1.5" title="Save or rename current run">
+          <span>💾 Save</span>
+        </button>
+
+        <button onclick="openSaveLoadModal('load')" class="px-3 py-2 rounded-lg font-semibold text-xs sm:text-sm bg-slateCard hover:bg-slate-800 text-amber-200 border border-amber-500/40 transition cursor-pointer flex items-center gap-1.5" title="Load or manage saved builds & runs">
+          <span>📂 Load</span>
+          <span id="saved-runs-badge" class="px-1.5 py-0.2 rounded bg-amber-950/90 text-amber-300 text-[11px] font-bold">0</span>
+        </button>
+
+        <button onclick="rerollAllCharacterCreations()" class="px-3 py-2 rounded-lg font-semibold text-xs sm:text-sm bg-indigo-950/90 hover:bg-indigo-900 text-indigo-200 border border-indigo-500/45 transition cursor-pointer flex items-center gap-1.5" title="Randomize Custom Origin (Tav/Durge), Race, Background & 27-Point Buy Stats for Players">
+          <span>🎭</span>
+          <span>Roll Char Creation</span>
+        </button>
+
+        <button onclick="partyLevelUp()" class="px-3.5 py-2 rounded-lg font-serif font-bold text-xs sm:text-sm bg-gradient-to-r from-amber-600 to-yellow-600 hover:from-amber-500 hover:to-yellow-500 text-obsidian shadow-gold transition transform active:scale-95 flex items-center gap-1.5 cursor-pointer">
+          <span>🎲</span>
+          <span>Party Level Up!</span>
+        </button>
+
+        <button id="sim-all-btn" onclick="simulateAllFullBuilds()" class="px-3 py-2 rounded-lg font-semibold text-xs sm:text-sm bg-purple-950/80 hover:bg-purple-900 text-purple-200 border border-purple-500/40 transition cursor-pointer" title="Roll every character all the way to max level">
+          ⚡ Full 1–12 Sim
+        </button>
+
+        <button onclick="copyDiscordExport()" class="px-3 py-2 rounded-lg font-semibold text-xs sm:text-sm bg-slateCard hover:bg-slate-800 text-gray-200 gold-border transition cursor-pointer flex items-center gap-1.5" title="Copy formatted build sheet for Discord">
+          <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span class="hidden md:inline">Copy Sheet</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
+
+    <!-- Act Progression & Withers Forced Reroll Protocol -->
+    <section class="rounded-xl bg-gradient-to-r from-crimsonDark/55 via-slateDark to-crimsonDark/55 border border-red-700/45 p-3.5 sm:p-4 shadow-crimson">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-red-950/90 border border-red-500/40 flex items-center justify-center text-xl shrink-0">
+            💀
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-serif text-xs sm:text-sm font-bold uppercase tracking-wider text-red-300">
+                Act Progression &amp; Withers Forced Respec
+              </span>
+              <div class="inline-flex rounded-lg bg-obsidian/90 p-0.5 border border-gray-800">
+                <button id="act-pill-1" onclick="setCurrentAct(1)" class="px-2.5 py-0.5 rounded-md text-xs font-bold transition cursor-pointer">Act 1</button>
+                <button id="act-pill-2" onclick="setCurrentAct(2)" class="px-2.5 py-0.5 rounded-md text-xs font-bold transition cursor-pointer">Act 2</button>
+                <button id="act-pill-3" onclick="setCurrentAct(3)" class="px-2.5 py-0.5 rounded-md text-xs font-bold transition cursor-pointer">Act 3</button>
+              </div>
+            </div>
+            <p class="text-[11px] sm:text-xs text-gray-300 mt-0.5">
+              Upon finishing an Act, visit Withers and hit <strong class="text-amber-300">Complete Act &amp; Force Reroll</strong> to wipe &amp; re-randomize every level up to your current level!
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <label class="flex items-center gap-2 bg-obsidian/80 px-3 py-2 rounded-lg border border-gray-800 cursor-pointer select-none" title="If checked, your Origin, Race, Background & Base Stats stay locked when an Act finishes, and only your Classes, Subclasses, Spells & Feats are rerolled.">
+            <input type="checkbox" id="act-keep-origin-checkbox" checked onchange="toggleKeepOriginOnAct(this.checked)" class="rounded accent-amber-500 w-4 h-4">
+            <span class="text-xs text-gray-300">Keep Origin &amp; Stats on Act Reroll</span>
+          </label>
+
+          <button id="complete-act-btn" onclick="triggerActCompletionReroll()" class="px-4 py-2.5 rounded-lg font-serif font-bold text-xs sm:text-sm bg-gradient-to-r from-red-800 to-rose-700 hover:from-red-700 hover:to-rose-600 text-amber-100 border border-amber-400/40 shadow-crimson transition transform active:scale-95 cursor-pointer flex items-center gap-1.5">
+            <span>🔥</span>
+            <span id="complete-act-btn-text">Complete Act 1 → Force Reroll for Act 2!</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chaos Rules & Party Controls Bar -->
+    <section class="rounded-xl bg-slateDark/90 gold-border p-3.5 sm:p-4 shadow-md">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- Chaos Rule Toggles -->
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <div class="flex items-center gap-1.5 text-amber-400 font-serif text-xs sm:text-sm font-bold uppercase tracking-wider">
+            <span>🔥 Chaos Rules:</span>
+          </div>
+
+          <!-- Max Classes Per Character -->
+          <label class="flex items-center gap-2 bg-slateCard px-3 py-2 rounded-lg border border-gray-800 text-xs">
+            <span class="text-gray-300">Max Classes / Char:</span>
+            <select id="max-classes-select" onchange="updateMaxClasses(this.value)" class="bg-obsidian text-amber-300 font-semibold rounded px-2 py-1 border border-amber-500/30 focus:outline-none cursor-pointer">
+              <option value="12">Unlimited (Up to 12 — Jack of All Trades)</option>
+              <option value="4">Max 4 Classes</option>
+              <option value="3">Max 3 Classes</option>
+              <option value="2">Max 2 Classes</option>
+              <option value="1">Pure Single Class (1)</option>
+            </select>
+          </label>
+
+          <!-- Prevent Duplicate Level 1s in Party -->
+          <label class="flex items-center gap-2 bg-slateCard px-3 py-2 rounded-lg border border-gray-800 cursor-pointer select-none">
+            <input type="checkbox" id="unique-start-checkbox" onchange="toggleUniqueStart(this.checked)" class="rounded accent-amber-500 w-4 h-4">
+            <span class="text-xs text-gray-300">Unique Lv.1 Class</span>
+          </label>
+
+          <!-- Sync Companions/Hirelings to Party Level -->
+          <label class="flex items-center gap-2 bg-slateCard px-3 py-2 rounded-lg border border-teal-800/50 cursor-pointer select-none" title="Automatically levels up Companions & Hirelings whenever Players level up so they always match the party's current level.">
+            <input type="checkbox" id="sync-companions-checkbox" checked onchange="toggleSyncCompanions(this.checked)" class="rounded accent-teal-400 w-4 h-4">
+            <span class="text-xs text-teal-200 font-medium">Sync Companion Levels</span>
+          </label>
+
+          <!-- Level 20 Mod Toggle (Unlock Level Curve 13-20) -->
+          <label class="flex items-center gap-2 bg-slateCard px-3 py-2 rounded-lg border border-purple-700/50 cursor-pointer select-none" title="Enable UnlockLevelCurve (Levels 13–20) mod support if your Act 3 rolls are too brutal for standard Lv.12!">
+            <input type="checkbox" id="level20-mod-checkbox" onchange="toggleLevel20Mod(this.checked)" class="rounded accent-purple-500 w-4 h-4">
+            <span class="text-xs text-purple-200 font-semibold">⚔️ Level 20 Mod <span class="text-[10px] text-purple-400 font-normal">(Lv.13–20)</span></span>
+          </label>
+        </div>
+
+        <!-- Party Management Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="add-member-btn" onclick="openRecruitModal()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 border border-emerald-700/50 transition cursor-pointer flex items-center gap-1.5">
+            <span>+ Add Companion / Hireling</span>
+            <span id="party-count-badge" class="px-1.5 py-0.2 bg-emerald-900/90 rounded text-[11px]">2/4</span>
+          </button>
+          <button onclick="openResetModal()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-red-950/70 hover:bg-red-900/80 text-red-300 border border-red-800/50 transition cursor-pointer">
+            New Blank Run
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Party Grid (Responsive 2-col for Co-op P1/P2, expands up to 4-col) -->
+    <section id="party-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- Character cards injected dynamically -->
+    </section>
+
+  </main>
+
+  <!-- Custom Reset Confirmation Modal -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="max-w-md w-full rounded-2xl bg-slateCard gold-border-bright p-6 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3 text-red-400">
+        <svg class="w-7 h-7 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        <h3 class="font-serif text-lg font-bold text-amber-200">Start a New Blank Run?</h3>
+      </div>
+      <p class="text-sm text-gray-300 leading-relaxed">
+        This will clear your current un-saved board, reset the campaign back to <strong class="text-amber-300">Act 1</strong>, and re-randomize Character Creation (Origin, Race, Background, and 27-Point Buy Stats) for all players. Your saved runs in <strong class="text-emerald-300">📂 Load</strong> will remain safe!
+      </p>
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-gray-800 hover:bg-gray-700 text-gray-200 cursor-pointer">
+          Cancel
+        </button>
+        <button onclick="confirmResetAll()" class="px-4 py-2 rounded-lg text-xs font-bold bg-red-700 hover:bg-red-600 text-white cursor-pointer">
+          Start Fresh Run
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save & Load Runs / Build Profiles Modal -->
+  <div id="save-load-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
+    <div class="max-w-2xl w-full rounded-2xl bg-slateCard gold-border-bright p-4 sm:p-6 shadow-2xl flex flex-col max-h-[90vh] animate-entry">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">📜</span>
+          <div>
+            <h3 class="font-serif text-lg sm:text-xl font-bold text-amber-300">Saved Runs &amp; Build Profiles</h3>
+            <p class="text-[11px] text-gray-400">Save, rename, load, or export JSON backups of your party builds on this device.</p>
+          </div>
+        </div>
+        <button onclick="closeSaveLoadModal()" class="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition cursor-pointer" aria-label="Close modal">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- Current Active Run Save / Rename Box -->
+      <div class="mt-4 p-3.5 rounded-xl bg-obsidian/85 border border-amber-500/35 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-serif font-bold uppercase tracking-wider text-amber-300">Current Active Run</span>
+          <span id="modal-active-summary" class="text-[11px] text-gray-400">Act 1 • 2 Members</span>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input
+            type="text"
+            id="save-run-name-input"
+            placeholder="Enter a name for this run / build..."
+            oninput="updateActiveRunNameLive(this.value)"
+            class="flex-1 px-3 py-2 rounded-lg bg-slateDark border border-amber-500/40 text-sm text-amber-100 placeholder-gray-500 focus:outline-none focus:border-amber-400"
+          />
+          <button onclick="saveCurrentRunAsNewSlot()" class="px-4 py-2 rounded-lg font-serif font-bold text-xs sm:text-sm bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow transition cursor-pointer shrink-0">
+            💾 Save New Slot
+          </button>
+        </div>
+      </div>
+
+      <!-- Saved Slots List -->
+      <div class="mt-4 flex-1 overflow-y-auto space-y-2.5 pr-1" id="saved-runs-list">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- JSON File Backup / Restore Footer -->
+      <div class="mt-4 pt-3 border-t border-gray-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportAllSavesToFile()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slateDark hover:bg-gray-800 text-amber-200 border border-amber-500/35 transition cursor-pointer">
+            ⬇ Export Backup (.json)
+          </button>
+          <label class="px-3 py-2 rounded-lg text-xs font-semibold bg-slateDark hover:bg-gray-800 text-purple-200 border border-purple-500/35 transition cursor-pointer">
+            ⬆ Import Backup (.json)
+            <input type="file" accept=".json,application/json" onchange="importSavesFromFile(event)" class="hidden" />
+          </label>
+        </div>
+        <button onclick="closeSaveLoadModal()" class="px-4 py-2 rounded-lg text-xs font-bold bg-gray-800 hover:bg-gray-700 text-gray-200 cursor-pointer">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Withers Act Respec Summary Modal -->
+  <div id="withers-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="max-w-xl w-full rounded-2xl bg-slateCard border border-red-500/60 p-6 shadow-2xl space-y-4 animate-entry">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+        <div class="flex items-center gap-3">
+          <span class="text-3xl">💀</span>
+          <div>
+            <h3 id="withers-modal-title" class="font-serif text-lg sm:text-xl font-bold text-amber-300">Withers Demands a Respec!</h3>
+            <p id="withers-modal-subtitle" class="text-xs text-gray-400">The wheel of fate turns as a new Act begins...</p>
+          </div>
+        </div>
+      </div>
+      <div id="withers-modal-body" class="space-y-3 max-h-80 overflow-y-auto pr-1 text-xs sm:text-sm">
+        <!-- Populated dynamically -->
+      </div>
+      <div class="mt-5 flex justify-end">
+        <button onclick="closeWithersModal()" class="px-5 py-2.5 rounded-lg font-serif font-bold text-sm bg-gradient-to-r from-amber-600 to-yellow-600 hover:from-amber-500 hover:to-yellow-500 text-obsidian shadow-gold cursor-pointer">
+          Accept Our Cursed Fate
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recruit Companion / Hireling / Custom Player Modal -->
+  <div id="recruit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
+    <div class="max-w-xl w-full rounded-2xl bg-slateCard gold-border-bright p-4 sm:p-6 shadow-2xl flex flex-col max-h-[90vh] animate-entry">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+        <div>
+          <h3 class="font-serif text-lg sm:text-xl font-bold text-amber-300">Recruit Party Member</h3>
+          <p class="text-[11px] text-gray-400">
+            Companions &amp; Hirelings auto-roll to match your party's current level (<span id="recruit-target-level-label" class="text-teal-300 font-bold">Lv.0</span>).
+          </p>
+        </div>
+        <button onclick="closeRecruitModal()" class="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-gray-800 transition cursor-pointer" aria-label="Close modal">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- Quick Random / Custom Actions -->
+      <div class="mt-3.5 grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <button onclick="recruitRandomCompanionOrHireling('companion')" class="px-3 py-2.5 rounded-lg font-serif font-bold text-xs bg-teal-950/90 hover:bg-teal-900 text-teal-200 border border-teal-500/50 transition cursor-pointer">
+          🎲 Random Companion
+        </button>
+        <button onclick="recruitRandomCompanionOrHireling('hireling')" class="px-3 py-2.5 rounded-lg font-serif font-bold text-xs bg-indigo-950/90 hover:bg-indigo-900 text-indigo-200 border border-indigo-500/50 transition cursor-pointer">
+          💀 Random Hireling
+        </button>
+        <button onclick="recruitCustomPlayer()" class="px-3 py-2.5 rounded-lg font-serif font-bold text-xs bg-amber-950/90 hover:bg-amber-900 text-amber-200 border border-amber-500/50 transition cursor-pointer">
+          + Custom Co-op Player
+        </button>
+      </div>
+
+      <!-- Roster Lists -->
+      <div class="mt-4 flex-1 overflow-y-auto pr-1 space-y-4">
+        <div>
+          <div class="text-[11px] font-serif font-bold uppercase tracking-wider text-teal-300 mb-2">BG3 Companions</div>
+          <div id="recruit-companions-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+        <div>
+          <div class="text-[11px] font-serif font-bold uppercase tracking-wider text-indigo-300 mb-2">Withers Hirelings</div>
+          <div id="recruit-hirelings-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-gray-800 flex justify-end">
+        <button onclick="closeRecruitModal()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-gray-800 hover:bg-gray-700 text-gray-200 cursor-pointer">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. BALDUR'S GATE 3 DATA TABLES (CUSTOM CHARACTER CREATION, CLASSES, FEATS)
+    // =========================================================================
+
+    const BG3_ORIGINS = [
+      { name: 'Custom (Tav)', isCustom: true, forcedBg: null },
+      { name: 'The Dark Urge', isCustom: true, forcedBg: 'Haunted One' }
+    ];
+
+    const BG3_RACES = [
+      'Asmodeus Tiefling', 'Mephistopheles Tiefling', 'Zariel Tiefling',
+      'High Elf', 'Wood Elf',
+      'High Half-Elf', 'Wood Half-Elf', 'Drow Half-Elf',
+      'Human',
+      'Githyanki',
+      'Gold Dwarf', 'Shield Dwarf', 'Duergar',
+      'Lightfoot Halfling', 'Strongheart Halfling',
+      'Forest Gnome', 'Deep Gnome', 'Rock Gnome',
+      'Lolth-Sworn Drow', 'Seldarine Drow',
+      'Half-Orc',
+      'Black Dragonborn', 'Blue Dragonborn', 'Brass Dragonborn', 'Bronze Dragonborn',
+      'Copper Dragonborn', 'Gold Dragonborn', 'Green Dragonborn', 'Red Dragonborn',
+      'Silver Dragonborn', 'White Dragonborn'
+    ];
+
+    const BG3_BACKGROUNDS = [
+      'Acolyte', 'Charlatan', 'Criminal', 'Entertainer', 'Folk Hero',
+      'Guild Artisan', 'Noble', 'Outlander', 'Sage', 'Soldier', 'Urchin'
+    ];
+
+    const STAT_NAMES = ['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma'];
+    const STAT_SHORT = {
+      Strength: 'STR',
+      Dexterity: 'DEX',
+      Constitution: 'CON',
+      Intelligence: 'INT',
+      Wisdom: 'WIS',
+      Charisma: 'CHA'
+    };
+
+    const BG3_CLASSES = {
+      Barbarian: {
+        subclassLevel: 3,
+        featLevels: [4, 8, 12, 16, 19],
+        subclasses: ['Berserker', 'Wildheart', 'Wild Magic', 'Path of the Giant']
+      },
+      Bard: {
+        subclassLevel: 3,
+        featLevels: [4, 8, 12, 16, 19],
+        subclasses: ['College of Lore', 'College of Valour', 'College of Swords', 'College of Glamour']
+      },
+      Cleric: {
+        subclassLevel: 1,
+        featLevels: [4, 8, 12, 16, 19],
+        subclasses: ['Life Domain', 'Light Domain', 'Trickery Domain', 'Knowledge Domain', 'Nature Domain', 'Tempest Domain', 'War Domain', 'Death Domain']
+      },
+      Druid: {
+        subclassLevel: 2,
+        featLevels: [4, 8, 12, 16, 19],
+        subclasses: ['Circle of the Land', 'Circle of the Moon', 'Circle of the Spores', 'Circle of Stars']
+      },
+      Fighter: {
+        subclassLevel: 3,
+        featLevels: [4, 6, 8, 12, 14, 16, 19],
+        subclasses: ['Battle Master', 'Eldritch Knight', 'Champion', 'Arcane Archer']
+      },
+      Monk: {
+        subclassLevel: 3,
+        featLevels: [4, 8, 12, 16, 19],
+        subclasses: ['Way of the Open Hand', 'Way of Shadow', 'Way of the Four Elements', 'Way of the Drunken Master']
+      },
+      Paladin: {
+        subclassLevel: 1,
+        featLevels: [4, 8, 12, 16, 19],
+        subclasses: ['Oath of the Ancients', 'Oath of Devotion', 'Oath of Vengeance', 'Oath of the Crown', 'Oathbreaker']
+      },
+      Ranger: {
+        subclassLevel: 3,
+        featLevels: [4, 8, 12, 16, 19],
+        subclasses: ['Hunter', 'Beast Master', 'Gloom Stalker', 'Swarmkeeper']
+      },
+      Rogue: {
+        subclassLevel: 3,
+        featLevels: [4, 8, 10, 12, 16, 19],
+        subclasses: ['Thief', 'Arcane Trickster', 'Assassin', 'Swashbuckler']
+      },
+      Sorcerer: {
+        subclassLevel: 1,
+        featLevels: [4, 8, 12, 16, 19],
+        subclasses: ['Wild Magic', 'Draconic Bloodline', 'Storm Sorcery', 'Shadow Magic']
+      },
+      Warlock: {
+        subclassLevel: 1,
+        featLevels: [4, 8, 12, 16, 19],
+        subclasses: ['The Fiend', 'The Great Old One', 'The Archfey', 'The Hexblade']
+      },
+      Wizard: {
+        subclassLevel: 2,
+        featLevels: [4, 8, 12, 16, 19],
+        subclasses: ['Abjuration School', 'Evocation School', 'Necromancy School', 'Conjuration School', 'Enchantment School', 'Divination School', 'Illusion School', 'Transmutation School', 'Bladesinging']
+      }
+    };
+
+    const CLASS_NAMES = Object.keys(BG3_CLASSES);
+
+    const BG3_FEATS = [
+      'Ability Improvement',
+      'Actor',
+      'Alert',
+      'Athlete',
+      'Charger',
+      'Crossbow Expert',
+      'Defensive Duellist',
+      'Dual Wielder',
+      'Dungeon Delver',
+      'Durable',
+      'Elemental Adept',
+      'Great Weapon Master',
+      'Heavily Armoured',
+      'Heavy Armour Master',
+      'Lightly Armoured',
+      'Lucky',
+      'Mage Slayer',
+      'Magic Initiate: Bard',
+      'Magic Initiate: Cleric',
+      'Magic Initiate: Druid',
+      'Magic Initiate: Sorcerer',
+      'Magic Initiate: Warlock',
+      'Magic Initiate: Wizard',
+      'Martial Adept',
+      'Medium Armour Master',
+      'Mobile',
+      'Moderately Armoured',
+      'Performer',
+      'Polearm Master',
+      'Resilient',
+      'Ritual Caster',
+      'Savage Attacker',
+      'Sentinel',
+      'Sharpshooter',
+      'Shield Master',
+      'Skilled',
+      'Spell Sniper',
+      'Tavern Brawler',
+      'Tough',
+      'War Caster',
+      'Weapon Master'
+    ];
+
+    const ELEMENTS = ['Acid', 'Cold', 'Fire', 'Lightning', 'Thunder'];
+
+    // =========================================================================
+    // 1B. BALDUR'S GATE 3 SPELL & CANTRIP DATABASE (CANTRIPS THROUGH LV.9)
+    // =========================================================================
+
+    const FULL_CASTER_SLOTS = {
+      1:  { maxSpellLvl: 1, slots: { 1: 2 } },
+      2:  { maxSpellLvl: 1, slots: { 1: 3 } },
+      3:  { maxSpellLvl: 2, slots: { 1: 4, 2: 2 } },
+      4:  { maxSpellLvl: 2, slots: { 1: 4, 2: 3 } },
+      5:  { maxSpellLvl: 3, slots: { 1: 4, 2: 3, 3: 2 } },
+      6:  { maxSpellLvl: 3, slots: { 1: 4, 2: 3, 3: 3 } },
+      7:  { maxSpellLvl: 4, slots: { 1: 4, 2: 3, 3: 3, 4: 1 } },
+      8:  { maxSpellLvl: 4, slots: { 1: 4, 2: 3, 3: 3, 4: 2 } },
+      9:  { maxSpellLvl: 5, slots: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 1 } },
+      10: { maxSpellLvl: 5, slots: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 2 } },
+      11: { maxSpellLvl: 6, slots: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1 } },
+      12: { maxSpellLvl: 6, slots: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1 } },
+      13: { maxSpellLvl: 7, slots: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1, 7: 1 } },
+      14: { maxSpellLvl: 7, slots: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1, 7: 1 } },
+      15: { maxSpellLvl: 8, slots: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1, 7: 1, 8: 1 } },
+      16: { maxSpellLvl: 8, slots: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1, 7: 1, 8: 1 } },
+      17: { maxSpellLvl: 9, slots: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1, 7: 1, 8: 1, 9: 1 } },
+      18: { maxSpellLvl: 9, slots: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 3, 6: 1, 7: 1, 8: 1, 9: 1 } },
+      19: { maxSpellLvl: 9, slots: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 3, 6: 2, 7: 1, 8: 1, 9: 1 } },
+      20: { maxSpellLvl: 9, slots: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 3, 6: 2, 7: 2, 8: 1, 9: 1 } }
+    };
+
+    const WARLOCK_PACT_MAX_LVL = {
+      1: 1, 2: 1, 3: 2, 4: 2, 5: 3, 6: 3, 7: 4, 8: 4, 9: 5, 10: 5,
+      11: 5, 12: 5, 13: 5, 14: 5, 15: 5, 16: 5, 17: 5, 18: 5, 19: 5, 20: 5
+    };
+
+    const CLASS_CASTING_STAT = {
+      Bard: 'Charisma',
+      Cleric: 'Wisdom',
+      Druid: 'Wisdom',
+      Fighter: 'Intelligence',
+      Monk: 'Wisdom',
+      Paladin: 'Charisma',
+      Ranger: 'Wisdom',
+      Rogue: 'Intelligence',
+      Sorcerer: 'Charisma',
+      Warlock: 'Charisma',
+      Wizard: 'Intelligence'
+    };
+
+    const BG3_CLASS_SPELLS = {
+      Bard: {
+        0: ['Blade Ward', 'Dancing Lights', 'Friends', 'Light', 'Mage Hand', 'Minor Illusion', 'True Strike', 'Vicious Mockery'],
+        1: ['Animal Friendship', 'Bane', 'Charm Person', 'Cure Wounds', 'Disguise Self', 'Dissonant Whispers', 'Faerie Fire', 'Feather Fall', 'Healing Word', 'Heroism', 'Longstrider', 'Sleep', 'Speak with Animals', 'Tasha\'s Hideous Laughter', 'Thunderwave'],
+        2: ['Blindness', 'Calm Emotions', 'Cloud of Daggers', 'Crown of Madness', 'Detect Thoughts', 'Enhance Ability', 'Enthrall', 'Heat Metal', 'Hold Person', 'Invisibility', 'Knock', 'Lesser Restoration', 'Phantasmal Force', 'See Invisibility', 'Shatter', 'Silence'],
+        3: ['Bestow Curse', 'Counterspell', 'Fear', 'Feign Death', 'Glyph of Warding', 'Hypnotic Pattern', 'Plant Growth', 'Speak with Dead', 'Stinking Cloud'],
+        4: ['Compulsion', 'Confusion', 'Dimension Door', 'Dominate Beast', 'Freedom of Movement', 'Greater Invisibility', 'Polymorph'],
+        5: ['Dominate Person', 'Greater Restoration', 'Hold Monster', 'Mass Cure Wounds', 'Planar Binding', 'Seeming'],
+        6: ['Eyebite', 'Otto\'s Irresistible Dance'],
+        7: ['Forcecage', 'Power Word Pain', 'Symbol'],
+        8: ['Dominate Monster', 'Feeblemind', 'Glibness', 'Power Word Stun'],
+        9: ['Foresight', 'Power Word Heal', 'Power Word Kill']
+      },
+      Cleric: {
+        0: ['Blade Ward', 'Guidance', 'Light', 'Resistance', 'Sacred Flame', 'Thaumaturgy', 'Toll the Dead'],
+        1: ['Bane', 'Bless', 'Command', 'Create or Destroy Water', 'Cure Wounds', 'Guiding Bolt', 'Healing Word', 'Inflict Weapons', 'Protection from Evil and Good', 'Sanctuary', 'Shield of Faith'],
+        2: ['Aid', 'Blindness', 'Calm Emotions', 'Enhance Ability', 'Hold Person', 'Lesser Restoration', 'Prayer of Healing', 'Protection from Poison', 'Silence', 'Spiritual Weapon', 'Warding Bond'],
+        3: ['Animate Dead', 'Beacon of Hope', 'Bestow Curse', 'Daylight', 'Feign Death', 'Glyph of Warding', 'Mass Healing Word', 'Protection from Energy', 'Remove Curse', 'Revivify', 'Spirit Guardians'],
+        4: ['Banishment', 'Death Ward', 'Freedom of Movement', 'Guardian of Faith'],
+        5: ['Contagion', 'Dispel Evil and Good', 'Flame Strike', 'Greater Restoration', 'Insect Plague', 'Mass Cure Wounds', 'Planar Binding'],
+        6: ['Blade Barrier', 'Create Undead', 'Harm', 'Heal', 'Heroes\' Feast', 'Planar Ally', 'Sunbeam', 'Word of Recall'],
+        7: ['Conjure Celestial', 'Divine Word', 'Fire Storm', 'Plane Shift', 'Regenerate', 'Symbol'],
+        8: ['Antimagic Field', 'Earthquake', 'Holy Aura', 'Sunburst'],
+        9: ['Astral Projection', 'Gate', 'Mass Heal', 'Power Word Heal', 'True Resurrection']
+      },
+      Druid: {
+        0: ['Guidance', 'Poison Spray', 'Produce Flame', 'Resistance', 'Shillelagh', 'Thorn Whip'],
+        1: ['Animal Friendship', 'Charm Person', 'Create or Destroy Water', 'Cure Wounds', 'Enhanced Leap', 'Entangle', 'Faerie Fire', 'Fog Cloud', 'Goodberry', 'Healing Word', 'Ice Knife', 'Longstrider', 'Speak with Animals', 'Thunderwave'],
+        2: ['Barkskin', 'Darkvision', 'Enhance Ability', 'Flame Blade', 'Flaming Sphere', 'Gust of Wind', 'Heat Metal', 'Hold Person', 'Lesser Restoration', 'Moonbeam', 'Pass without Trace', 'Protection from Poison', 'Spike Growth'],
+        3: ['Call Lightning', 'Conjure Barrage', 'Daylight', 'Feign Death', 'Plant Growth', 'Protection from Energy', 'Sleet Storm', 'Speak with Plants'],
+        4: ['Blight', 'Confusion', 'Conjure Minor Elemental', 'Conjure Woodland Beings', 'Dominate Beast', 'Freedom of Movement', 'Grasping Vine', 'Ice Storm', 'Polymorph', 'Stoneskin', 'Wall of Fire'],
+        5: ['Cloudkill', 'Conjure Elemental', 'Contagion', 'Greater Restoration', 'Insect Plague', 'Mass Cure Wounds', 'Planar Binding', 'Wall of Stone'],
+        6: ['Heroes\' Feast', 'Sunbeam', 'Wall of Thorns', 'Wind Walk'],
+        7: ['Fire Storm', 'Plane Shift', 'Regenerate', 'Reverse Gravity'],
+        8: ['Animal Shapes', 'Earthquake', 'Feeblemind', 'Sunburst'],
+        9: ['Foresight', 'Shapechange', 'Storm of Vengeance', 'True Resurrection']
+      },
+      Paladin: {
+        0: [],
+        1: ['Bless', 'Command', 'Compelled Duel', 'Cure Wounds', 'Divine Favour', 'Heroism', 'Protection from Evil and Good', 'Searing Smite', 'Shield of Faith', 'Thunderous Smite', 'Wrathful Smite'],
+        2: ['Aid', 'Branding Smite', 'Lesser Restoration', 'Magic Weapon', 'Protection from Poison'],
+        3: ['Blinding Smite', 'Crusader\'s Mantle', 'Daylight', 'Elemental Weapon', 'Remove Curse', 'Revivify', 'Warden of Vitality'],
+        4: ['Aura of Life', 'Aura of Purity', 'Banishment', 'Death Ward', 'Staggering Smite'],
+        5: ['Banishing Smite', 'Destructive Wave', 'Dispel Evil and Good', 'Geas']
+      },
+      Ranger: {
+        0: [],
+        1: ['Animal Friendship', 'Cure Wounds', 'Ensnaring Strike', 'Fog Cloud', 'Goodberry', 'Hail of Thorns', 'Hunter\'s Mark', 'Longstrider', 'Speak with Animals'],
+        2: ['Barkskin', 'Darkvision', 'Lesser Restoration', 'Pass without Trace', 'Protection from Poison', 'Silence', 'Spike Growth'],
+        3: ['Conjure Barrage', 'Daylight', 'Lightning Arrow', 'Plant Growth', 'Protection from Energy'],
+        4: ['Conjure Woodland Beings', 'Freedom of Movement', 'Grasping Vine', 'Stoneskin'],
+        5: ['Conjure Volley', 'Greater Restoration', 'Swift Quiver', 'Tree Stride']
+      },
+      Sorcerer: {
+        0: ['Acid Splash', 'Blade Ward', 'Booming Blade', 'Chill Touch', 'Dancing Lights', 'Fire Bolt', 'Friends', 'Light', 'Mage Hand', 'Minor Illusion', 'Poison Spray', 'Ray of Frost', 'Shocking Grasp', 'True Strike'],
+        1: ['Burning Hands', 'Charm Person', 'Chromatic Orb', 'Colour Spray', 'Disguise Self', 'Enhanced Leap', 'Expeditious Retreat', 'False Life', 'Feather Fall', 'Fog Cloud', 'Grease', 'Ice Knife', 'Mage Armour', 'Magic Missile', 'Ray of Sickness', 'Shield', 'Sleep', 'Thunderwave', 'Witch Bolt'],
+        2: ['Blindness', 'Blur', 'Cloud of Daggers', 'Crown of Madness', 'Darkness', 'Darkvision', 'Detect Thoughts', 'Enhance Ability', 'Enlarge/Reduce', 'Gust of Wind', 'Hold Person', 'Invisibility', 'Knock', 'Mirror Image', 'Misty Step', 'Phantasmal Force', 'Scorching Ray', 'See Invisibility', 'Shadow Blade', 'Shatter', 'Web'],
+        3: ['Blink', 'Counterspell', 'Daylight', 'Fear', 'Fireball', 'Fly', 'Gaseous Form', 'Haste', 'Hypnotic Pattern', 'Lightning Bolt', 'Protection from Energy', 'Sleet Storm', 'Slow', 'Stinking Cloud'],
+        4: ['Banishment', 'Blight', 'Confusion', 'Dimension Door', 'Dominate Beast', 'Greater Invisibility', 'Ice Storm', 'Polymorph', 'Stoneskin', 'Wall of Fire'],
+        5: ['Cloudkill', 'Cone of Cold', 'Dominate Person', 'Hold Monster', 'Insect Plague', 'Seeming', 'Telekinesis', 'Wall of Stone'],
+        6: ['Arcane Gate', 'Chain Lightning', 'Circle of Death', 'Disintegrate', 'Eyebite', 'Globe of Invulnerability', 'Sunbeam'],
+        7: ['Delayed Blast Fireball', 'Finger of Death', 'Fire Storm', 'Plane Shift', 'Reverse Gravity', 'Teleport'],
+        8: ['Dominate Monster', 'Earthquake', 'Incendiary Cloud', 'Power Word Stun', 'Sunburst'],
+        9: ['Gate', 'Meteor Swarm', 'Power Word Kill', 'Time Stop', 'Wish']
+      },
+      Warlock: {
+        0: ['Blade Ward', 'Booming Blade', 'Chill Touch', 'Eldritch Blast', 'Friends', 'Mage Hand', 'Minor Illusion', 'Poison Spray', 'Toll the Dead', 'True Strike'],
+        1: ['Armour of Agathys', 'Arms of Hadar', 'Charm Person', 'Expeditious Retreat', 'Hellish Rebuke', 'Hex', 'Protection from Evil and Good', 'Witch Bolt'],
+        2: ['Cloud of Daggers', 'Crown of Madness', 'Darkness', 'Enthrall', 'Hold Person', 'Invisibility', 'Mirror Image', 'Misty Step', 'Ray of Enfeeblement', 'Shadow Blade', 'Shatter'],
+        3: ['Counterspell', 'Fear', 'Fly', 'Gaseous Form', 'Hunger of Hadar', 'Hypnotic Pattern', 'Remove Curse', 'Vampiric Touch'],
+        4: ['Banishment', 'Blight', 'Dimension Door', 'Hallucinatory Terrain'],
+        5: ['Contact Other Plane', 'Hold Monster', 'Wall of Stone'],
+        6: ['Arcane Gate', 'Circle of Death', 'Create Undead', 'Eyebite', 'Flesh to Stone'],
+        7: ['Etherealness', 'Finger of Death', 'Forcecage', 'Plane Shift'],
+        8: ['Demiplane', 'Dominate Monster', 'Feeblemind', 'Glibness', 'Power Word Stun'],
+        9: ['Astral Projection', 'Foresight', 'Imprisonment', 'Power Word Kill', 'True Polymorph']
+      },
+      Wizard: {
+        0: ['Acid Splash', 'Blade Ward', 'Booming Blade', 'Chill Touch', 'Dancing Lights', 'Fire Bolt', 'Friends', 'Light', 'Mage Hand', 'Minor Illusion', 'Poison Spray', 'Ray of Frost', 'Shocking Grasp', 'Toll the Dead', 'True Strike'],
+        1: ['Burning Hands', 'Charm Person', 'Chromatic Orb', 'Colour Spray', 'Disguise Self', 'Enhanced Leap', 'Expeditious Retreat', 'False Life', 'Feather Fall', 'Find Familiar', 'Fog Cloud', 'Grease', 'Ice Knife', 'Longstrider', 'Mage Armour', 'Magic Missile', 'Protection from Evil and Good', 'Ray of Sickness', 'Shield', 'Sleep', 'Tasha\'s Hideous Laughter', 'Thunderwave', 'Witch Bolt'],
+        2: ['Arcane Lock', 'Blindness', 'Blur', 'Cloud of Daggers', 'Crown of Madness', 'Darkness', 'Darkvision', 'Detect Thoughts', 'Enlarge/Reduce', 'Flaming Sphere', 'Gust of Wind', 'Hold Person', 'Invisibility', 'Knock', 'Magic Weapon', 'Melf\'s Acid Arrow', 'Mirror Image', 'Misty Step', 'Phantasmal Force', 'Ray of Enfeeblement', 'Scorching Ray', 'See Invisibility', 'Shadow Blade', 'Shatter', 'Web'],
+        3: ['Animate Dead', 'Bestow Curse', 'Blink', 'Counterspell', 'Feign Death', 'Fireball', 'Fly', 'Gaseous Form', 'Glyph of Warding', 'Haste', 'Hypnotic Pattern', 'Lightning Bolt', 'Protection from Energy', 'Remove Curse', 'Sleet Storm', 'Slow', 'Stinking Cloud', 'Vampiric Touch'],
+        4: ['Banishment', 'Blight', 'Confusion', 'Conjure Minor Elemental', 'Dimension Door', 'Evard\'s Black Tentacles', 'Fire Shield', 'Greater Invisibility', 'Ice Storm', 'Otiluke\'s Resilient Sphere', 'Phantasmal Killer', 'Polymorph', 'Stoneskin', 'Wall of Fire'],
+        5: ['Cloudkill', 'Cone of Cold', 'Conjure Elemental', 'Dominate Person', 'Hold Monster', 'Planar Binding', 'Seeming', 'Telekinesis', 'Wall of Force', 'Wall of Stone'],
+        6: ['Arcane Gate', 'Chain Lightning', 'Circle of Death', 'Create Undead', 'Disintegrate', 'Eyebite', 'Flesh to Stone', 'Globe of Invulnerability', 'Otiluke\'s Freezing Sphere', 'Otto\'s Irresistible Dance', 'Sunbeam', 'Wall of Ice'],
+        7: ['Delayed Blast Fireball', 'Etherealness', 'Finger of Death', 'Forcecage', 'Mordenkainen\'s Sword', 'Plane Shift', 'Prismatic Spray', 'Reverse Gravity', 'Simulacrum', 'Teleport'],
+        8: ['Antimagic Field', 'Clone', 'Control Weather', 'Demiplane', 'Dominate Monster', 'Feeblemind', 'Incendiary Cloud', 'Maze', 'Mind Blank', 'Power Word Stun', 'Sunburst'],
+        9: ['Astral Projection', 'Foresight', 'Gate', 'Imprisonment', 'Meteor Swarm', 'Power Word Kill', 'Prismatic Wall', 'Shapechange', 'Time Stop', 'True Polymorph', 'Wish']
+      }
+    };
+
+    const SUBCLASS_BONUS_SPELLS = {
+      'Life Domain': {
+        1: ['Bless', 'Cure Wounds'],
+        3: ['Aid', 'Lesser Restoration'],
+        5: ['Beacon of Hope', 'Revivify'],
+        7: ['Death Ward', 'Guardian of Faith'],
+        9: ['Mass Cure Wounds', 'Greater Restoration']
+      },
+      'Light Domain': {
+        1: ['Burning Hands', 'Faerie Fire'],
+        3: ['Flaming Sphere', 'Scorching Ray'],
+        5: ['Daylight', 'Fireball'],
+        7: ['Guardian of Faith', 'Wall of Fire'],
+        9: ['Destructive Wave', 'Flame Strike']
+      },
+      'Trickery Domain': {
+        1: ['Charm Person', 'Disguise Self'],
+        3: ['Mirror Image', 'Pass without Trace'],
+        5: ['Bestow Curse', 'Fear'],
+        7: ['Dimension Door', 'Polymorph'],
+        9: ['Dominate Person', 'Seeming']
+      },
+      'Knowledge Domain': {
+        1: ['Command', 'Sleep'],
+        3: ['Calm Emotions', 'Hold Person'],
+        5: ['Speak with Dead', 'Slow'],
+        7: ['Confusion', 'Otiluke\'s Resilient Sphere'],
+        9: ['Dominate Person', 'Telekinesis']
+      },
+      'Nature Domain': {
+        1: ['Animal Friendship', 'Speak with Animals'],
+        3: ['Barkskin', 'Spike Growth'],
+        5: ['Plant Growth', 'Sleet Storm'],
+        7: ['Dominate Beast', 'Grasping Vine'],
+        9: ['Insect Plague', 'Wall of Stone']
+      },
+      'Tempest Domain': {
+        1: ['Fog Cloud', 'Thunderwave'],
+        3: ['Gust of Wind', 'Shatter'],
+        5: ['Call Lightning', 'Sleet Storm'],
+        7: ['Freedom of Movement', 'Ice Storm'],
+        9: ['Destructive Wave', 'Insect Plague']
+      },
+      'War Domain': {
+        1: ['Divine Favour', 'Shield of Faith'],
+        3: ['Magic Weapon', 'Spiritual Weapon'],
+        5: ['Crusader\'s Mantle', 'Spirit Guardians'],
+        7: ['Freedom of Movement', 'Stoneskin'],
+        9: ['Flame Strike', 'Hold Monster']
+      },
+      'Death Domain': {
+        1: ['False Life', 'Ray of Sickness'],
+        3: ['Blindness', 'Ray of Enfeeblement'],
+        5: ['Animate Dead', 'Vampiric Touch'],
+        7: ['Blight', 'Death Ward'],
+        9: ['Cloudkill', 'Contagion']
+      },
+      'Oath of the Ancients': {
+        3: ['Ensnaring Strike', 'Speak with Animals'],
+        5: ['Misty Step', 'Moonbeam'],
+        9: ['Plant Growth', 'Protection from Energy'],
+        13: ['Ice Storm', 'Stoneskin'],
+        17: ['Tree Stride', 'Wall of Stone']
+      },
+      'Oath of Devotion': {
+        3: ['Protection from Evil and Good', 'Sanctuary'],
+        5: ['Lesser Restoration', 'Silence'],
+        9: ['Beacon of Hope', 'Dispel Magic'],
+        13: ['Freedom of Movement', 'Guardian of Faith'],
+        17: ['Flame Strike', 'Greater Restoration']
+      },
+      'Oath of Vengeance': {
+        3: ['Bane', 'Hunter\'s Mark'],
+        5: ['Hold Person', 'Misty Step'],
+        9: ['Haste', 'Protection from Energy'],
+        13: ['Banishment', 'Dimension Door'],
+        17: ['Hold Monster', 'Scrying']
+      },
+      'Oath of the Crown': {
+        3: ['Command', 'Compelled Duel'],
+        5: ['Warding Bond', 'Zone of Truth'],
+        9: ['Aura of Vitality', 'Spirit Guardians'],
+        13: ['Banishment', 'Guardian of Faith'],
+        17: ['Circle of Power', 'Geas']
+      },
+      'Oathbreaker': {
+        3: ['Hellish Rebuke', 'Inflict Wounds'],
+        5: ['Crown of Madness', 'Darkness'],
+        9: ['Animate Dead', 'Bestow Curse'],
+        13: ['Blight', 'Confusion'],
+        17: ['Contagion', 'Dominate Person']
+      },
+      'Gloom Stalker': {
+        3: ['Disguise Self'],
+        5: ['Misty Step'],
+        9: ['Fear'],
+        13: ['Greater Invisibility'],
+        17: ['Seeming']
+      },
+      'Swarmkeeper': {
+        3: ['Faerie Fire', 'Mage Hand'],
+        5: ['Web'],
+        9: ['Gaseous Form'],
+        13: ['Arcane Eye'],
+        17: ['Insect Plague']
+      },
+      'Circle of the Spores': {
+        2: ['Chill Touch'],
+        3: ['Blindness', 'Ray of Enfeeblement'],
+        5: ['Animate Dead', 'Gaseous Form'],
+        7: ['Blight', 'Confusion'],
+        9: ['Cloudkill', 'Contagion']
+      },
+      'Circle of Stars': {
+        2: ['Guidance', 'Guiding Bolt']
+      },
+      'Shadow Magic': {
+        3: ['Darkness']
+      }
+    };
+
+    const RITUAL_SPELLS_LV1 = ['Detect Magic', 'Disguise Self', 'Enhanced Leap', 'Feather Fall', 'Find Familiar', 'Longstrider', 'Speak with Animals'];
+
+    const MONK_FOUR_ELEMENTS_DISCIPLINES = [
+      'Blade of Rime', 'Chill of the Mountain', 'Fangs of the Fire Snake', 'Fist of Four Thunders',
+      'Fist of Unbroken Air', 'Rush of the Gale Spirits', 'Shape the Flowing River', 'Sphere of Elemental Balance',
+      'Sweeping Cinder Strike', 'Water Whip', 'Clench of the North Wind', 'Embrace of the Inferno', 'Gong of the Summit',
+      'Flames of the Phoenix', 'Mist Stance', 'Ride the Wind'
+    ];
+
+    const RITUAL_CASTER_SPELLS = ['Find Familiar', 'Longstrider', 'Speak with Animals', 'Enhanced Leap', 'Feather Fall', 'Disguise Self'];
+
+    // =========================================================================
+    // 1C. ZERO-DECISION CLASS & SUBCLASS SUB-CHOICES DATA
+    // =========================================================================
+
+    const ALL_SKILLS = [
+      'Acrobatics', 'Animal Handling', 'Arcana', 'Athletics', 'Deception',
+      'History', 'Insight', 'Intimidation', 'Investigation', 'Medicine',
+      'Nature', 'Perception', 'Performance', 'Persuasion', 'Religion',
+      'Sleight of Hand', 'Stealth', 'Survival'
+    ];
+
+    const BACKGROUND_SKILLS = {
+      'Acolyte': ['Insight', 'Religion'],
+      'Charlatan': ['Deception', 'Sleight of Hand'],
+      'Criminal': ['Deception', 'Stealth'],
+      'Entertainer': ['Acrobatics', 'Performance'],
+      'Folk Hero': ['Animal Handling', 'Survival'],
+      'Guild Artisan': ['Insight', 'Persuasion'],
+      'Noble': ['History', 'Persuasion'],
+      'Outlander': ['Athletics', 'Survival'],
+      'Sage': ['Arcana', 'History'],
+      'Soldier': ['Athletics', 'Intimidation'],
+      'Urchin': ['Sleight of Hand', 'Stealth'],
+      'Haunted One': ['Medicine', 'Intimidation']
+    };
+
+    const CLASS_SKILL_CONFIG = {
+      Barbarian: { count: 2, pool: ['Animal Handling', 'Athletics', 'Intimidation', 'Nature', 'Perception', 'Survival'] },
+      Bard: { count: 3, pool: ALL_SKILLS },
+      Cleric: { count: 2, pool: ['History', 'Insight', 'Medicine', 'Persuasion', 'Religion'] },
+      Druid: { count: 2, pool: ['Arcana', 'Animal Handling', 'Insight', 'Medicine', 'Nature', 'Perception', 'Religion', 'Survival'] },
+      Fighter: { count: 2, pool: ['Acrobatics', 'Animal Handling', 'Athletics', 'History', 'Insight', 'Intimidation', 'Perception', 'Survival'] },
+      Monk: { count: 2, pool: ['Acrobatics', 'Athletics', 'History', 'Insight', 'Religion', 'Stealth'] },
+      Paladin: { count: 2, pool: ['Athletics', 'Insight', 'Intimidation', 'Medicine', 'Persuasion', 'Religion'] },
+      Ranger: { count: 3, pool: ['Animal Handling', 'Athletics', 'Insight', 'Investigation', 'Nature', 'Perception', 'Stealth', 'Survival'] },
+      Rogue: { count: 4, pool: ['Acrobatics', 'Athletics', 'Deception', 'Insight', 'Intimidation', 'Investigation', 'Perception', 'Performance', 'Persuasion', 'Sleight of Hand', 'Stealth'] },
+      Sorcerer: { count: 2, pool: ['Arcana', 'Deception', 'Insight', 'Intimidation', 'Persuasion', 'Religion'] },
+      Warlock: { count: 2, pool: ['Arcana', 'Deception', 'History', 'Intimidation', 'Investigation', 'Nature', 'Religion'] },
+      Wizard: { count: 2, pool: ['Arcana', 'History', 'Insight', 'Investigation', 'Medicine', 'Religion'] }
+    };
+
+    const FIGHTING_STYLES = {
+      Fighter: ['Archery', 'Defence', 'Duelling', 'Great Weapon Fighting', 'Protection', 'Two-Weapon Fighting'],
+      Paladin: ['Defence', 'Duelling', 'Great Weapon Fighting', 'Protection'],
+      Ranger: ['Archery', 'Defence', 'Duelling', 'Two-Weapon Fighting'],
+      'College of Swords': ['Duelling', 'Two-Weapon Fighting']
+    };
+
+    const WARLOCK_INVOCATIONS = [
+      { name: 'Agonizing Blast', minLvl: 2 },
+      { name: 'Armour of Shadows', minLvl: 2 },
+      { name: 'Beast Speech', minLvl: 2 },
+      { name: 'Beguiling Influence', minLvl: 2 },
+      { name: 'Devil\'s Sight', minLvl: 2 },
+      { name: 'Fiendish Vigour', minLvl: 2 },
+      { name: 'Mask of Many Faces', minLvl: 2 },
+      { name: 'One with Shadows', minLvl: 5 },
+      { name: 'Repelling Blast', minLvl: 2 },
+      { name: 'Thief of Five Fates', minLvl: 2 },
+      { name: 'Sign of Ill Omen', minLvl: 5 },
+      { name: 'Mire the Mind', minLvl: 5 },
+      { name: 'Book of Ancient Secrets', minLvl: 3, pact: 'Pact of the Tome' },
+      { name: 'Voice of the Chain Master', minLvl: 3, pact: 'Pact of the Chain' },
+      { name: 'Thirsting Blade', minLvl: 5, pact: 'Pact of the Blade' },
+      { name: 'Bewitching Whispers', minLvl: 7 },
+      { name: 'Dreadful Word', minLvl: 7 },
+      { name: 'Sculptor of Flesh', minLvl: 7 },
+      { name: 'Minions of Chaos', minLvl: 9 },
+      { name: 'Otherworldly Leap', minLvl: 9 },
+      { name: 'Whispers of the Grave', minLvl: 9 },
+      { name: 'Lifedrinker', minLvl: 12, pact: 'Pact of the Blade' }
+    ];
+
+    const WARLOCK_PACT_BOONS = ['Pact of the Chain', 'Pact of the Blade', 'Pact of the Tome'];
+
+    const SORCERER_METAMAGIC_LV2 = ['Careful Spell', 'Distant Spell', 'Extended Spell', 'Twinned Spell'];
+    const SORCERER_METAMAGIC_ALL = ['Careful Spell', 'Distant Spell', 'Extended Spell', 'Heightened Spell', 'Quickened Spell', 'Subtle Spell', 'Twinned Spell'];
+
+    const BATTLE_MASTER_MANEUVERS = [
+      'Commander\'s Strike', 'Disarming Attack', 'Distracting Strike', 'Evasive Footwork',
+      'Feinting Attack', 'Goading Attack', 'Lunging Attack', 'Menacing Attack',
+      'Precision Attack', 'Pushing Attack', 'Rally', 'Riposte', 'Sweeping Attack', 'Trip Attack'
+    ];
+
+    const ARCANE_ARCHER_SHOTS = [
+      'Banishing Arrow', 'Beguiling Arrow', 'Bursting Arrow', 'Enfeebling Arrow',
+      'Grasping Arrow', 'Piercing Arrow', 'Seeking Arrow', 'Shadow Arrow'
+    ];
+
+    const RANGER_FAVOURED_ENEMY = [
+      { name: 'Bounty Hunter', skill: 'Investigation' },
+      { name: 'Keeper of the Veil', skill: 'Arcana' },
+      { name: 'Mage Breaker', skill: 'Arcana' },
+      { name: 'Ranger Knight', skill: 'History' },
+      { name: 'Sanctified Stalker', skill: 'Religion' }
+    ];
+
+    const RANGER_NATURAL_EXPLORER = [
+      { name: 'Beast Tamer', skill: null },
+      { name: 'Urban Tracker', skill: 'Sleight of Hand' },
+      { name: 'Wasteland Wanderer: Cold', skill: null },
+      { name: 'Wasteland Wanderer: Fire', skill: null },
+      { name: 'Wasteland Wanderer: Poison', skill: null }
+    ];
+
+    const HUNTER_PREY_OPTIONS = ['Colossus Slayer', 'Giant Killer', 'Horde Breaker'];
+    const HUNTER_DEFENSIVE_TACTICS = ['Escape the Horde', 'Multiattack Defence', 'Steel Will'];
+    const HUNTER_MULTIATTACK = ['Volley', 'Whirlwind Attack'];
+    const SWARMKEEPER_SWARMS = ['Cloud of Jellyfish', 'Flurry of Moths', 'Legion of Bees'];
+
+    const WILDHEART_BESTIAL_HEARTS = ['Bear Heart', 'Eagle Heart', 'Elk Heart', 'Tiger Heart', 'Wolf Heart'];
+    const WILDHEART_ANIMAL_ASPECTS = [
+      'Aspect of the Bear', 'Aspect of the Chimpanzee', 'Aspect of the Crocodile',
+      'Aspect of the Eagle', 'Aspect of the Elk', 'Aspect of the Honey Badger',
+      'Aspect of the Stallion', 'Aspect of the Tiger', 'Aspect of the Wolf'
+    ];
+
+    const LAND_DRUID_TERRAINS = ['Arctic', 'Coast', 'Desert', 'Forest', 'Grassland', 'Mountain', 'Swamp', 'Underdark'];
+    const CIRCLE_OF_STARS_FORMS = ['Starry Form: Archer', 'Starry Form: Chalice', 'Starry Form: Dragon'];
+    const DRACONIC_ANCESTORS = [
+      'Red (Fire)', 'Gold (Fire)', 'Brass (Fire)',
+      'Black (Acid)', 'Copper (Acid)',
+      'Blue (Lightning)', 'Bronze (Lightning)',
+      'White (Cold)', 'Silver (Cold)',
+      'Green (Poison)'
+    ];
+
+    // =========================================================================
+    // 1D. BG3 COMPANIONS & WITHERS HIRELINGS ROSTER
+    // =========================================================================
+
+    const BG3_COMPANIONS_ROSTER = [
+      { name: 'Shadowheart', type: 'companion', race: 'High Half-Elf', background: 'Acolyte' },
+      { name: 'Astarion', type: 'companion', race: 'High Elf', background: 'Charlatan' },
+      { name: 'Gale', type: 'companion', race: 'Human', background: 'Sage' },
+      { name: 'Lae\'zel', type: 'companion', race: 'Githyanki', background: 'Soldier' },
+      { name: 'Karlach', type: 'companion', race: 'Zariel Tiefling', background: 'Outlander' },
+      { name: 'Wyll', type: 'companion', race: 'Human', background: 'Folk Hero' },
+      { name: 'Halsin', type: 'companion', race: 'Wood Elf', background: 'Outlander' },
+      { name: 'Minthara', type: 'companion', race: 'Lolth-Sworn Drow', background: 'Noble' },
+      { name: 'Jaheira', type: 'companion', race: 'High Half-Elf', background: 'Soldier' },
+      { name: 'Minsc', type: 'companion', race: 'Human', background: 'Folk Hero' }
+    ];
+
+    const BG3_HIRELINGS_ROSTER = [
+      { name: 'Brinna Brightsong', type: 'hireling', race: 'Lightfoot Halfling', background: 'Entertainer' },
+      { name: 'Sir Fuzzalump', type: 'hireling', race: 'Rock Gnome', background: 'Sage' },
+      { name: 'Kerz', type: 'hireling', race: 'Half-Orc', background: 'Outlander' },
+      { name: 'Zenith Feur\'sel', type: 'hireling', race: 'High Elf', background: 'Acolyte' },
+      { name: 'Ver\'yll Wenkiir', type: 'hireling', race: 'Wood Elf', background: 'Outlander' },
+      { name: 'Varanna Sunblossom', type: 'hireling', race: 'Wood Half-Elf', background: 'Folk Hero' },
+      { name: 'Danton', type: 'hireling', race: 'Mephistopheles Tiefling', background: 'Soldier' },
+      { name: 'Eldra Luthrinn', type: 'hireling', race: 'Gold Dwarf', background: 'Soldier' },
+      { name: 'Maddala Deadeye', type: 'hireling', race: 'Human', background: 'Criminal' },
+      { name: 'Jacelyn', type: 'hireling', race: 'High Half-Elf', background: 'Urchin' },
+      { name: 'Sina\'zith', type: 'hireling', race: 'Githyanki', background: 'Criminal' },
+      { name: 'Kree Derryck', type: 'hireling', race: 'Duergar', background: 'Charlatan' }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE, STORAGE & SAVED RUNS MANAGER
+    // =========================================================================
+
+    const STORAGE_KEY = 'bg3_chaos_run_v5';
+    const SAVED_RUNS_KEY = 'bg3_chaos_saved_runs_v1';
+
+    let appState = {
+      runName: 'Honour Chaos Co-op',
+      currentAct: 1,
+      keepOriginOnActReroll: true,
+      level20ModEnabled: false,
+      maxClassesPerChar: 12,
+      uniqueLevelOneAcrossParty: false,
+      syncCompanionsToParty: true,
+      party: []
+    };
+
+    let savedRuns = [];
+
+    function getMaxCharacterLevel() {
+      return appState.level20ModEnabled ? 20 : 12;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function pickManyRandom(arr, count) {
+      const copy = [...arr];
+      const result = [];
+      while (result.length < count && copy.length > 0) {
+        const idx = Math.floor(Math.random() * copy.length);
+        result.push(copy.splice(idx, 1)[0]);
+      }
+      return result;
+    }
+
+    function formatMod(score) {
+      const mod = Math.floor((score - 10) / 2);
+      return mod >= 0 ? `+${mod}` : `${mod}`;
+    }
+
+    // Valid BG3 27-Point Buy Ability Score Generator (8-15 base + distinct +2 and +1)
+    function generateRandom27PointBuy() {
+      const costMap = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+      const base = {
+        Strength: 8,
+        Dexterity: 8,
+        Constitution: 8,
+        Intelligence: 8,
+        Wisdom: 8,
+        Charisma: 8
+      };
+
+      let remaining = 27;
+      let safety = 0;
+
+      while (remaining > 0 && safety < 250) {
+        safety++;
+        const candidates = STAT_NAMES.filter(s => {
+          const cur = base[s];
+          if (cur >= 15) return false;
+          const stepCost = costMap[cur + 1] - costMap[cur];
+          return stepCost <= remaining;
+        });
+
+        if (candidates.length === 0) break;
+        const chosen = pickRandom(candidates);
+        const stepCost = costMap[base[chosen] + 1] - costMap[base[chosen]];
+        base[chosen] += 1;
+        remaining -= stepCost;
+      }
+
+      const [plus2Stat, plus1Stat] = pickManyRandom(STAT_NAMES, 2);
+      const final = { ...base };
+      final[plus2Stat] += 2;
+      final[plus1Stat] += 1;
+
+      return { base, final, plus2Stat, plus1Stat };
+    }
+
+    function rollCharacterCreationProfile(forbiddenOrigins = []) {
+      const availableOrigins = BG3_ORIGINS.filter(o => !forbiddenOrigins.includes(o.name));
+      const chosenOriginObj = pickRandom(availableOrigins.length > 0 ? availableOrigins : BG3_ORIGINS);
+
+      const race = pickRandom(BG3_RACES);
+      const background = chosenOriginObj.forcedBg
+        ? chosenOriginObj.forcedBg
+        : pickRandom(BG3_BACKGROUNDS);
+
+      return {
+        origin: chosenOriginObj.name,
+        race,
+        background,
+        stats: generateRandom27PointBuy()
+      };
+    }
+
+    function createCharacter(defaultLabel, forbiddenOrigins = [], recruitPreset = null) {
+      let profile;
+      let memberType = 'player';
+
+      if (recruitPreset) {
+        memberType = recruitPreset.type || 'companion';
+        profile = {
+          origin: memberType === 'companion' ? 'BG3 Companion' : 'Withers Hireling',
+          race: recruitPreset.race,
+          background: recruitPreset.background,
+          stats: generateRandom27PointBuy()
+        };
+      } else {
+        profile = rollCharacterCreationProfile(forbiddenOrigins);
+      }
+
+      return {
+        id: 'char_' + Math.random().toString(36).substring(2, 9),
+        name: recruitPreset ? recruitPreset.name : defaultLabel,
+        memberType,
+        profile,
+        rerollAvailable: true,
+        levels: [],
+        lockedSubclasses: {},
+        features: {
+          skills: [],
+          expertise: [],
+          choices: []
+        },
+        spells: {
+          knownCantrips: [],
+          knownSpells: [],
+          preparedSpells: []
+        },
+        actHistory: []
+      };
+    }
+
+    function sanitizeAppState(rawObj) {
+      const fallback = {
+        runName: 'Honour Chaos Co-op',
+        currentAct: 1,
+        keepOriginOnActReroll: true,
+        level20ModEnabled: false,
+        maxClassesPerChar: 12,
+        uniqueLevelOneAcrossParty: false,
+        syncCompanionsToParty: true,
+        party: []
+      };
+      if (!rawObj || !Array.isArray(rawObj.party) || rawObj.party.length === 0) {
+        return null;
+      }
+      const clean = {
+        runName: (typeof rawObj.runName === 'string' && rawObj.runName.trim()) ? rawObj.runName.trim() : fallback.runName,
+        currentAct: [1, 2, 3].includes(rawObj.currentAct) ? rawObj.currentAct : 1,
+        keepOriginOnActReroll: rawObj.keepOriginOnActReroll !== undefined ? !!rawObj.keepOriginOnActReroll : true,
+        level20ModEnabled: !!rawObj.level20ModEnabled,
+        maxClassesPerChar: parseInt(rawObj.maxClassesPerChar, 10) || 12,
+        uniqueLevelOneAcrossParty: !!rawObj.uniqueLevelOneAcrossParty,
+        syncCompanionsToParty: rawObj.syncCompanionsToParty !== undefined ? !!rawObj.syncCompanionsToParty : true,
+        party: rawObj.party.map(c => {
+          const validProfile = (c.profile && c.profile.stats && c.profile.stats.final)
+            ? c.profile
+            : rollCharacterCreationProfile();
+          return {
+            id: c.id || ('char_' + Math.random().toString(36).substring(2, 9)),
+            name: c.name || 'Unnamed Adventurer',
+            memberType: c.memberType || 'player',
+            profile: validProfile,
+            rerollAvailable: c.rerollAvailable !== undefined ? !!c.rerollAvailable : true,
+            levels: Array.isArray(c.levels) ? c.levels.map(l => ({
+              ...l,
+              classChoices: Array.isArray(l.classChoices) ? l.classChoices : [],
+              learnedCantrips: Array.isArray(l.learnedCantrips) ? l.learnedCantrips : [],
+              learnedSpells: Array.isArray(l.learnedSpells) ? l.learnedSpells : [],
+              bonusSpells: Array.isArray(l.bonusSpells) ? l.bonusSpells : []
+            })) : [],
+            lockedSubclasses: (c.lockedSubclasses && typeof c.lockedSubclasses === 'object') ? c.lockedSubclasses : {},
+            features: (c.features && typeof c.features === 'object') ? {
+              skills: Array.isArray(c.features.skills) ? c.features.skills : [],
+              expertise: Array.isArray(c.features.expertise) ? c.features.expertise : [],
+              choices: Array.isArray(c.features.choices) ? c.features.choices : []
+            } : { skills: [], expertise: [], choices: [] },
+            spells: (c.spells && typeof c.spells === 'object') ? {
+              knownCantrips: Array.isArray(c.spells.knownCantrips) ? c.spells.knownCantrips : [],
+              knownSpells: Array.isArray(c.spells.knownSpells) ? c.spells.knownSpells : [],
+              preparedSpells: Array.isArray(c.spells.preparedSpells) ? c.spells.preparedSpells : []
+            } : { knownCantrips: [], knownSpells: [], preparedSpells: [] },
+            actHistory: Array.isArray(c.actHistory) ? c.actHistory : []
+          };
+        })
+      };
+      clean.party.forEach(c => {
+        if (c.levels.length > 0 && c.features.skills.length === 0 && c.features.choices.length === 0) {
+          recomputeAllFeaturesForCharacter(c);
+        }
+        if (c.levels.length > 0 && c.spells.knownCantrips.length === 0 && c.spells.knownSpells.length === 0 && c.spells.preparedSpells.length === 0) {
+          recomputeAllSpellsForCharacter(c);
+        }
+      });
+      return clean;
+    }
+
+    function getTargetPartyLevel() {
+      const players = appState.party.filter(c => (c.memberType || 'player') === 'player');
+      const pool = players.length > 0 ? players : appState.party;
+      if (pool.length === 0) return 0;
+      return Math.max(...pool.map(c => c.levels.length));
+    }
+
+    function syncCompanionsToTargetLevel(targetLevel) {
+      if (!appState.syncCompanionsToParty) return;
+      const cap = Math.min(getMaxCharacterLevel(), targetLevel);
+      const takenLv1 = appState.uniqueLevelOneAcrossParty
+        ? appState.party.filter(c => c.levels.length > 0).map(c => c.levels[0].className)
+        : [];
+
+      for (const member of appState.party) {
+        if (member.memberType === 'companion' || member.memberType === 'hireling') {
+          while (member.levels.length < cap) {
+            const entry = rollSingleLevelForCharacter(member, takenLv1, cap);
+            if (entry && entry.totalLevel === 1 && appState.uniqueLevelOneAcrossParty) {
+              takenLv1.push(entry.className);
+            }
+          }
+        }
+      }
+    }
+
+    function loadSavedRuns() {
+      try {
+        const raw = localStorage.getItem(SAVED_RUNS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            savedRuns = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not parse saved runs:', e);
+      }
+      savedRuns = [];
+    }
+
+    function persistSavedRuns() {
+      try {
+        localStorage.setItem(SAVED_RUNS_KEY, JSON.stringify(savedRuns));
+      } catch (e) {
+        console.warn('Could not save runs list to localStorage:', e);
+      }
+      const badge = document.getElementById('saved-runs-badge');
+      if (badge) badge.textContent = String(savedRuns.length);
+    }
+
+    function loadState() {
+      loadSavedRuns();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = sanitizeAppState(JSON.parse(raw));
+          if (parsed) {
+            appState = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not parse saved state, initializing fresh Co-op party:', e);
+      }
+
+      const p1 = createCharacter('Player 1', []);
+      const p2 = createCharacter('Player 2', [p1.profile.origin]);
+      appState.party = [p1, p2];
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Failed to save to localStorage:', e);
+      }
+    }
+
+    // =========================================================================
+    // 3. RANDOMIZER CORE LOGIC (CLASSES, SUBCLASSES, FEATS, SPELLS, CHOICES)
+    // =========================================================================
+
+    function rollFeatWithDetails(featName) {
+      if (featName === 'Ability Improvement') {
+        if (Math.random() < 0.5) {
+          const s = pickRandom(STAT_NAMES);
+          return `Ability Improvement (+2 ${s})`;
+        } else {
+          const [s1, s2] = pickManyRandom(STAT_NAMES, 2);
+          return `Ability Improvement (+1 ${s1}, +1 ${s2})`;
+        }
+      }
+      if (featName === 'Elemental Adept') {
+        return `Elemental Adept (${pickRandom(ELEMENTS)})`;
+      }
+      if (featName === 'Resilient') {
+        return `Resilient (+1 ${pickRandom(STAT_NAMES)})`;
+      }
+      if (featName === 'Tavern Brawler') {
+        return `Tavern Brawler (+1 ${pickRandom(['Strength', 'Constitution'])})`;
+      }
+      if (featName === 'Athlete') {
+        return `Athlete (+1 ${pickRandom(['Strength', 'Dexterity'])})`;
+      }
+      if (featName.startsWith('Magic Initiate:')) {
+        const cls = featName.split(':')[1].trim();
+        const pool = BG3_CLASS_SPELLS[cls];
+        if (pool) {
+          const cantrips = pickManyRandom(pool[0], 2);
+          const spell1 = pickRandom(pool[1]);
+          return `${featName} (${cantrips.join(', ')}; ${spell1})`;
+        }
+      }
+      if (featName === 'Spell Sniper') {
+        const sniperPool = ['Eldritch Blast', 'Fire Bolt', 'Ray of Frost', 'Shocking Grasp', 'Thorn Whip', 'Chill Touch'];
+        return `Spell Sniper (${pickRandom(sniperPool)})`;
+      }
+      if (featName === 'Ritual Caster') {
+        const rituals = pickManyRandom(RITUAL_CASTER_SPELLS, 2);
+        return `Ritual Caster (${rituals.join(', ')})`;
+      }
+      return featName;
+    }
+
+    function computeEffectiveCasterLevel(levels) {
+      let eff = 0;
+      const classCounts = {};
+      for (const l of levels) {
+        classCounts[l.className] = (classCounts[l.className] || 0) + 1;
+      }
+      for (const [cls, count] of Object.entries(classCounts)) {
+        if (['Bard', 'Cleric', 'Druid', 'Sorcerer', 'Wizard'].includes(cls)) {
+          eff += count;
+        } else if (['Paladin', 'Ranger'].includes(cls)) {
+          eff += Math.floor(count / 2);
+        } else if (cls === 'Fighter' || cls === 'Rogue') {
+          eff += Math.floor(count / 3);
+        }
+      }
+      return Math.min(20, eff);
+    }
+
+    function getMaxSpellLevelAvailable(character, clsName, clsLvl) {
+      const sub = character.lockedSubclasses[clsName];
+      const maxModSpell = appState.level20ModEnabled ? 9 : 6;
+
+      if (clsName === 'Warlock') {
+        return Math.min(maxModSpell, WARLOCK_PACT_MAX_LVL[clsLvl] || 1);
+      }
+      if (clsName === 'Fighter' && sub !== 'Eldritch Knight') return 0;
+      if (clsName === 'Rogue' && sub !== 'Arcane Trickster') return 0;
+      if (clsName === 'Barbarian' || clsName === 'Monk') return 0;
+
+      const distinctClasses = Object.keys(getClassBreakdown(character)).length;
+      if (distinctClasses === 1) {
+        if (['Bard', 'Cleric', 'Druid', 'Sorcerer', 'Wizard'].includes(clsName)) {
+          return Math.min(maxModSpell, FULL_CASTER_SLOTS[clsLvl]?.maxSpellLvl || 1);
+        }
+        if (clsName === 'Paladin' || clsName === 'Ranger') {
+          if (clsLvl < 2) return 0;
+          return Math.min(5, Math.ceil(clsLvl / 4));
+        }
+        if ((clsName === 'Fighter' && sub === 'Eldritch Knight') || (clsName === 'Rogue' && sub === 'Arcane Trickster')) {
+          if (clsLvl < 3) return 0;
+          if (clsLvl < 7) return 1;
+          if (clsLvl < 13) return 2;
+          if (clsLvl < 19) return 3;
+          return 4;
+        }
+      }
+
+      const eff = computeEffectiveCasterLevel(character.levels);
+      if (eff <= 0) {
+        if ((clsName === 'Paladin' || clsName === 'Ranger') && clsLvl >= 2) return 1;
+        if ((clsName === 'Fighter' && sub === 'Eldritch Knight') && clsLvl >= 3) return 1;
+        if ((clsName === 'Rogue' && sub === 'Arcane Trickster') && clsLvl >= 3) return 1;
+        return 0;
+      }
+      return Math.min(maxModSpell, FULL_CASTER_SLOTS[eff]?.maxSpellLvl || 1);
+    }
+
+    function getNewCantripsCount(clsName, clsLvl, sub) {
+      if (['Bard', 'Druid', 'Warlock'].includes(clsName)) {
+        if (clsLvl === 1) return 2;
+        if (clsLvl === 4 || clsLvl === 10) return 1;
+      }
+      if (clsName === 'Cleric' || clsName === 'Wizard') {
+        if (clsLvl === 1) return 3;
+        if (clsLvl === 4 || clsLvl === 10) return 1;
+      }
+      if (clsName === 'Sorcerer') {
+        if (clsLvl === 1) return 4;
+        if (clsLvl === 4 || clsLvl === 10) return 1;
+      }
+      if (clsName === 'Fighter' && sub === 'Eldritch Knight' && clsLvl === 3) return 2;
+      if (clsName === 'Rogue' && sub === 'Arcane Trickster' && clsLvl === 3) return 2;
+      return 0;
+    }
+
+    function getNewSpellsLearnedCount(clsName, clsLvl, sub) {
+      if (clsName === 'Wizard') {
+        return clsLvl === 1 ? 6 : 2;
+      }
+      if (clsName === 'Bard') {
+        if (clsLvl === 1) return 4;
+        if ([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 18].includes(clsLvl)) return 1;
+      }
+      if (clsName === 'Sorcerer') {
+        if (clsLvl === 1) return 2;
+        if ([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17].includes(clsLvl)) return 1;
+      }
+      if (clsName === 'Warlock') {
+        if (clsLvl === 1) return 2;
+        if ([2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 15, 17, 19].includes(clsLvl)) return 1;
+      }
+      if (clsName === 'Ranger') {
+        if (clsLvl === 2) return 2;
+        if ([3, 5, 7, 9, 11, 13, 15, 17, 19].includes(clsLvl)) return 1;
+      }
+      if ((clsName === 'Fighter' && sub === 'Eldritch Knight') || (clsName === 'Rogue' && sub === 'Arcane Trickster')) {
+        if (clsLvl === 3) return 3;
+        if ([4, 7, 8, 10, 11, 13, 14, 16, 19, 20].includes(clsLvl)) return 1;
+      }
+      return 0;
+    }
+
+    function addSpellIfNew(list, name, spellLevel, source, isAlwaysPrepared = false) {
+      if (!name) return false;
+      const exists = list.some(s => s.name === name && s.level === spellLevel);
+      if (!exists) {
+        list.push({ name, level: spellLevel, source, isAlwaysPrepared });
+        return true;
+      }
+      return false;
+    }
+
+    function rollSpellsForLevelEntry(character, levelEntry) {
+      if (!character.spells) {
+        character.spells = { knownCantrips: [], knownSpells: [], preparedSpells: [] };
+      }
+
+      levelEntry.learnedCantrips = [];
+      levelEntry.learnedSpells = [];
+      levelEntry.bonusSpells = [];
+
+      const clsName = levelEntry.className;
+      const clsLvl = levelEntry.classLevel;
+      const sub = character.lockedSubclasses[clsName];
+      const maxSpellLvl = getMaxSpellLevelAvailable(character, clsName, clsLvl);
+
+      const spellPoolSource = (clsName === 'Fighter' && sub === 'Eldritch Knight') || (clsName === 'Rogue' && sub === 'Arcane Trickster')
+        ? BG3_CLASS_SPELLS.Wizard
+        : BG3_CLASS_SPELLS[clsName];
+
+      // 1. Roll newly gained Cantrips
+      const cantripCount = getNewCantripsCount(clsName, clsLvl, sub);
+      if (cantripCount > 0 && spellPoolSource && spellPoolSource[0]) {
+        const knownNames = new Set(character.spells.knownCantrips.map(c => c.name));
+        const available = spellPoolSource[0].filter(c => !knownNames.has(c));
+        const picked = pickManyRandom(available, cantripCount);
+        for (const cName of picked) {
+          addSpellIfNew(character.spells.knownCantrips, cName, 0, clsName, true);
+          levelEntry.learnedCantrips.push(cName);
+        }
+        if (clsName === 'Rogue' && sub === 'Arcane Trickster' && clsLvl === 3) {
+          if (addSpellIfNew(character.spells.knownCantrips, 'Mage Hand', 0, 'Arcane Trickster', true)) {
+            levelEntry.bonusSpells.push('Mage Hand (Cantrip)');
+          }
+        }
+      }
+
+      // 2. Roll newly learned Spells (Known Casters + Wizard Spellbook)
+      const learnCount = getNewSpellsLearnedCount(clsName, clsLvl, sub);
+      if (learnCount > 0 && spellPoolSource && maxSpellLvl >= 1) {
+        const knownSpellNames = new Set(character.spells.knownSpells.map(s => s.name));
+        const candidates = [];
+        for (let sl = 1; sl <= maxSpellLvl; sl++) {
+          const lvlList = spellPoolSource[sl] || [];
+          for (const sp of lvlList) {
+            if (!knownSpellNames.has(sp)) {
+              candidates.push({ name: sp, level: sl });
+            }
+          }
+        }
+        const pickedSpells = pickManyRandom(candidates, learnCount);
+        for (const sp of pickedSpells) {
+          addSpellIfNew(character.spells.knownSpells, sp.name, sp.level, clsName, clsName !== 'Wizard');
+          levelEntry.learnedSpells.push(`${sp.name} (Lv.${sp.level})`);
+        }
+      }
+
+      // 3. Warlock Mystic Arcanum (Lv.11, 13, 15, 17 when Level 20 Mod is ON)
+      if (clsName === 'Warlock' && appState.level20ModEnabled) {
+        const arcanumLvlMap = { 11: 6, 13: 7, 15: 8, 17: 9 };
+        const arcLvl = arcanumLvlMap[clsLvl];
+        if (arcLvl && BG3_CLASS_SPELLS.Warlock[arcLvl]) {
+          const knownNames = new Set(character.spells.knownSpells.map(s => s.name));
+          const avail = BG3_CLASS_SPELLS.Warlock[arcLvl].filter(s => !knownNames.has(s));
+          const pickedArc = pickRandom(avail);
+          if (pickedArc) {
+            addSpellIfNew(character.spells.knownSpells, pickedArc, arcLvl, 'Mystic Arcanum', true);
+            levelEntry.bonusSpells.push(`${pickedArc} (Arcanum Lv.${arcLvl})`);
+          }
+        }
+      }
+
+      // 4. Bard Magical Secrets (Lore Bard Lv.6, All Bards Lv.10, 14, 18)
+      const isLoreSecrets = (clsName === 'Bard' && sub === 'College of Lore' && clsLvl === 6);
+      const isBardSecrets = (clsName === 'Bard' && [10, 14, 18].includes(clsLvl) && maxSpellLvl >= 1);
+      if (isLoreSecrets || isBardSecrets) {
+        const knownNames = new Set(character.spells.knownSpells.map(s => s.name));
+        const allMagicPool = [];
+        for (const poolObj of Object.values(BG3_CLASS_SPELLS)) {
+          for (let sl = 1; sl <= maxSpellLvl; sl++) {
+            for (const sp of (poolObj[sl] || [])) {
+              if (!knownNames.has(sp) && !allMagicPool.some(x => x.name === sp)) {
+                allMagicPool.push({ name: sp, level: sl });
+              }
+            }
+          }
+        }
+        const secretPicks = pickManyRandom(allMagicPool, 2);
+        for (const sp of secretPicks) {
+          addSpellIfNew(character.spells.knownSpells, sp.name, sp.level, 'Magical Secrets', true);
+          levelEntry.bonusSpells.push(`${sp.name} (Secret Lv.${sp.level})`);
+        }
+      }
+
+      // 5. Subclass Always-Prepared / Granted Spells
+      if (sub && SUBCLASS_BONUS_SPELLS[sub] && SUBCLASS_BONUS_SPELLS[sub][clsLvl]) {
+        for (const bSpell of SUBCLASS_BONUS_SPELLS[sub][clsLvl]) {
+          const isCantrip = (BG3_CLASS_SPELLS.Druid[0]?.includes(bSpell) || BG3_CLASS_SPELLS.Cleric[0]?.includes(bSpell) || BG3_CLASS_SPELLS.Sorcerer[0]?.includes(bSpell) || BG3_CLASS_SPELLS.Wizard[0]?.includes(bSpell));
+          if (isCantrip) {
+            if (addSpellIfNew(character.spells.knownCantrips, bSpell, 0, sub, true)) {
+              levelEntry.bonusSpells.push(`${bSpell} (Cantrip)`);
+            }
+          } else {
+            const inferredLvl = Math.max(1, Math.ceil(clsLvl / 2));
+            if (addSpellIfNew(character.spells.knownSpells, bSpell, inferredLvl, sub, true)) {
+              levelEntry.bonusSpells.push(`${bSpell} (Granted)`);
+            }
+          }
+        }
+      }
+
+      // 6. Monk Subclass Ki Disciplines / Shadow Arts
+      if (clsName === 'Monk' && sub === 'Way of the Four Elements') {
+        const discCount = clsLvl === 3 ? 3 : ([6, 11, 17].includes(clsLvl) ? 1 : 0);
+        if (discCount > 0) {
+          const knownNames = new Set(character.spells.knownSpells.map(s => s.name));
+          const avail = MONK_FOUR_ELEMENTS_DISCIPLINES.filter(d => !knownNames.has(d));
+          const pickedDisc = pickManyRandom(avail, discCount);
+          for (const d of pickedDisc) {
+            addSpellIfNew(character.spells.knownSpells, d, 1, 'Four Elements', true);
+            levelEntry.learnedSpells.push(d);
+          }
+        }
+      }
+      if (clsName === 'Monk' && sub === 'Way of Shadow' && clsLvl === 3) {
+        for (const shSpell of ['Darkness', 'Darkvision', 'Pass without Trace', 'Silence']) {
+          if (addSpellIfNew(character.spells.knownSpells, shSpell, 2, 'Shadow Arts', true)) {
+            levelEntry.bonusSpells.push(`${shSpell} (Shadow Art)`);
+          }
+        }
+      }
+
+      // 7. Feat Bonus Spells (Magic Initiate, Spell Sniper, Ritual Caster)
+      if (levelEntry.feat) {
+        if (levelEntry.feat.startsWith('Magic Initiate:') || levelEntry.feat.startsWith('Spell Sniper') || levelEntry.feat.startsWith('Ritual Caster')) {
+          const match = levelEntry.feat.match(/\(([^)]+)\)/);
+          if (match && match[1]) {
+            const parts = match[1].split(';');
+            const cantripPart = parts[0].split(',').map(s => s.trim()).filter(Boolean);
+            if (levelEntry.feat.startsWith('Ritual Caster')) {
+              for (const rSp of cantripPart) {
+                addSpellIfNew(character.spells.knownSpells, rSp, 1, 'Ritual Caster', true);
+              }
+            } else {
+              for (const cSp of cantripPart) {
+                addSpellIfNew(character.spells.knownCantrips, cSp, 0, 'Feat', true);
+              }
+              if (parts[1]) {
+                addSpellIfNew(character.spells.knownSpells, parts[1].trim(), 1, 'Feat', true);
+              }
+            }
+          }
+        }
+      }
+
+      rollPreparedSpellsForCharacter(character);
+    }
+
+    function rollPreparedSpellsForCharacter(character) {
+      if (!character.spells) return;
+      const breakdown = getClassBreakdown(character);
+      const prepared = [];
+
+      // Always keep non-prepared known spells & always-prepared subclass/feat spells
+      for (const sp of character.spells.knownSpells) {
+        if (sp.isAlwaysPrepared) {
+          prepared.push({ ...sp });
+        }
+      }
+
+      // Roll prepared spells for Wizard, Cleric, Druid, Paladin
+      for (const [clsName, clsLvl] of Object.entries(breakdown)) {
+        if (!['Wizard', 'Cleric', 'Druid', 'Paladin'].includes(clsName)) continue;
+
+        const statName = CLASS_CASTING_STAT[clsName] || 'Intelligence';
+        const statScore = character.profile?.stats?.final?.[statName] || 10;
+        const statMod = Math.floor((statScore - 10) / 2);
+        const prepLimit = Math.max(1, (clsName === 'Paladin' ? Math.floor(clsLvl / 2) : clsLvl) + statMod);
+        const maxSpellLvl = getMaxSpellLevelAvailable(character, clsName, clsLvl);
+        if (maxSpellLvl < 1) continue;
+
+        let candidatePool = [];
+        if (clsName === 'Wizard') {
+          candidatePool = character.spells.knownSpells
+            .filter(s => s.source === 'Wizard' && s.level <= maxSpellLvl)
+            .map(s => ({ name: s.name, level: s.level }));
+        } else {
+          const classTable = BG3_CLASS_SPELLS[clsName];
+          for (let sl = 1; sl <= maxSpellLvl; sl++) {
+            for (const spName of (classTable[sl] || [])) {
+              candidatePool.push({ name: spName, level: sl });
+            }
+          }
+        }
+
+        const alreadyNames = new Set(prepared.map(p => p.name));
+        const filteredPool = candidatePool.filter(c => !alreadyNames.has(c.name));
+        const chosen = pickManyRandom(filteredPool, prepLimit);
+        for (const ch of chosen) {
+          prepared.push({ name: ch.name, level: ch.level, source: `${clsName} Prepared`, isAlwaysPrepared: false });
+        }
+      }
+
+      character.spells.preparedSpells = prepared;
+    }
+
+    function recomputeAllSpellsForCharacter(character) {
+      character.spells = { knownCantrips: [], knownSpells: [], preparedSpells: [] };
+      for (const entry of character.levels) {
+        rollSpellsForLevelEntry(character, entry);
+      }
+      rollPreparedSpellsForCharacter(character);
+    }
+
+    function addUniqueFeatureChoice(character, levelEntry, category, value) {
+      if (!value) return;
+      const formatted = `${category}: ${value}`;
+      levelEntry.classChoices.push(formatted);
+      character.features.choices.push({ category, value, level: levelEntry.totalLevel });
+    }
+
+    function grantUniqueSkillProficiencies(character, levelEntry, count, pool, label) {
+      if (!character.features) character.features = { skills: [], expertise: [], choices: [] };
+      const existing = new Set(character.features.skills);
+      const available = pool.filter(s => !existing.has(s));
+      const picked = pickManyRandom(available.length >= count ? available : ALL_SKILLS.filter(s => !existing.has(s)), count);
+      for (const sk of picked) {
+        character.features.skills.push(sk);
+      }
+      if (picked.length > 0) {
+        addUniqueFeatureChoice(character, levelEntry, label, picked.join(', '));
+      }
+      return picked;
+    }
+
+    function grantUniqueExpertise(character, levelEntry, count, restrictedPool = null, label = 'Expertise') {
+      if (!character.features) character.features = { skills: [], expertise: [], choices: [] };
+      const alreadyExpert = new Set(character.features.expertise);
+      let candidates = restrictedPool
+        ? restrictedPool.filter(s => !alreadyExpert.has(s))
+        : character.features.skills.filter(s => !alreadyExpert.has(s));
+
+      if (candidates.length < count) {
+        const fallback = ALL_SKILLS.filter(s => !alreadyExpert.has(s) && !candidates.includes(s));
+        candidates = [...candidates, ...fallback];
+      }
+
+      const picked = pickManyRandom(candidates, count);
+      for (const sk of picked) {
+        if (!character.features.skills.includes(sk)) {
+          character.features.skills.push(sk);
+        }
+        character.features.expertise.push(sk);
+      }
+      if (picked.length > 0) {
+        addUniqueFeatureChoice(character, levelEntry, label, picked.join(', '));
+      }
+    }
+
+    function getTakenChoicesByCategory(character, categoryPrefix) {
+      return new Set(
+        (character.features?.choices || [])
+          .filter(c => c.category.startsWith(categoryPrefix))
+          .map(c => c.value)
+      );
+    }
+
+    function rollClassFeaturesForLevelEntry(character, levelEntry) {
+      if (!character.features) {
+        character.features = { skills: [], expertise: [], choices: [] };
+      }
+      levelEntry.classChoices = [];
+
+      const clsName = levelEntry.className;
+      const clsLvl = levelEntry.classLevel;
+      const totalLvl = levelEntry.totalLevel;
+      const sub = character.lockedSubclasses[clsName];
+
+      // 1. Character Level 1 Background + Starting Class Skills (zero overlap)
+      if (totalLvl === 1) {
+        const bgName = character.profile?.background;
+        const bgSkills = BACKGROUND_SKILLS[bgName] || [];
+        for (const s of bgSkills) {
+          if (!character.features.skills.includes(s)) {
+            character.features.skills.push(s);
+          }
+        }
+        const cfg = CLASS_SKILL_CONFIG[clsName];
+        if (cfg) {
+          grantUniqueSkillProficiencies(character, levelEntry, cfg.count, cfg.pool, 'Starting Skills');
+        }
+      } else if (clsLvl === 1) {
+        // Multiclassing into Bard, Ranger, or Rogue grants +1 skill proficiency in BG3
+        if (clsName === 'Bard') {
+          grantUniqueSkillProficiencies(character, levelEntry, 1, ALL_SKILLS, 'Multiclass Skill');
+        } else if (clsName === 'Ranger') {
+          grantUniqueSkillProficiencies(character, levelEntry, 1, CLASS_SKILL_CONFIG.Ranger.pool, 'Multiclass Skill');
+        } else if (clsName === 'Rogue') {
+          grantUniqueSkillProficiencies(character, levelEntry, 1, CLASS_SKILL_CONFIG.Rogue.pool, 'Multiclass Skill');
+        }
+      }
+
+      // 2. Class & Subclass-Specific Sub-Choices
+      if (clsName === 'Barbarian') {
+        if (sub === 'Wildheart') {
+          if (clsLvl === 3) {
+            addUniqueFeatureChoice(character, levelEntry, 'Bestial Heart', pickRandom(WILDHEART_BESTIAL_HEARTS));
+          } else if (clsLvl === 6 || clsLvl === 10) {
+            const taken = getTakenChoicesByCategory(character, 'Animal Aspect');
+            const avail = WILDHEART_ANIMAL_ASPECTS.filter(a => !taken.has(a));
+            addUniqueFeatureChoice(character, levelEntry, 'Animal Aspect', pickRandom(avail));
+          }
+        }
+      }
+
+      if (clsName === 'Bard') {
+        if (clsLvl === 3 || clsLvl === 10) {
+          grantUniqueExpertise(character, levelEntry, 2, null, 'Expertise');
+        }
+        if (sub === 'College of Lore' && clsLvl === 3) {
+          grantUniqueSkillProficiencies(character, levelEntry, 3, ALL_SKILLS, 'Lore Bonus Skills');
+        }
+        if (sub === 'College of Swords' && clsLvl === 3) {
+          const takenFS = getTakenChoicesByCategory(character, 'Fighting Style');
+          const availFS = FIGHTING_STYLES['College of Swords'].filter(f => !takenFS.has(f));
+          addUniqueFeatureChoice(character, levelEntry, 'Fighting Style', pickRandom(availFS.length ? availFS : FIGHTING_STYLES['College of Swords']));
+        }
+      }
+
+      if (clsName === 'Cleric') {
+        if (sub === 'Knowledge Domain' && clsLvl === 1) {
+          grantUniqueExpertise(character, levelEntry, 2, ['Arcana', 'History', 'Nature', 'Religion'], 'Blessings of Knowledge');
+        }
+      }
+
+      if (clsName === 'Druid') {
+        if (sub === 'Circle of the Land' && [3, 5, 7, 9].includes(clsLvl)) {
+          const takenTerrains = getTakenChoicesByCategory(character, 'Circle Terrain');
+          const availTerrains = LAND_DRUID_TERRAINS.filter(t => !takenTerrains.has(t));
+          addUniqueFeatureChoice(character, levelEntry, 'Circle Terrain', pickRandom(availTerrains));
+        }
+        if (sub === 'Circle of Stars' && clsLvl === 2) {
+          addUniqueFeatureChoice(character, levelEntry, 'Default Starry Form', pickRandom(CIRCLE_OF_STARS_FORMS));
+        }
+      }
+
+      if (clsName === 'Fighter') {
+        if (clsLvl === 1) {
+          const takenFS = getTakenChoicesByCategory(character, 'Fighting Style');
+          const availFS = FIGHTING_STYLES.Fighter.filter(f => !takenFS.has(f));
+          addUniqueFeatureChoice(character, levelEntry, 'Fighting Style', pickRandom(availFS.length ? availFS : FIGHTING_STYLES.Fighter));
+        }
+        if (sub === 'Battle Master') {
+          const maneuverCount = clsLvl === 3 ? 3 : ([7, 10, 15].includes(clsLvl) ? 2 : 0);
+          if (maneuverCount > 0) {
+            const taken = getTakenChoicesByCategory(character, 'Maneuver');
+            const avail = BATTLE_MASTER_MANEUVERS.filter(m => !taken.has(m));
+            const picked = pickManyRandom(avail, maneuverCount);
+            if (picked.length > 0) {
+              addUniqueFeatureChoice(character, levelEntry, 'Maneuvers', picked.join(', '));
+              picked.forEach(m => character.features.choices.push({ category: 'Maneuver', value: m, level: totalLvl }));
+            }
+          }
+        }
+        if (sub === 'Arcane Archer') {
+          const shotCount = clsLvl === 3 ? 2 : ([7, 10, 15, 18].includes(clsLvl) ? 1 : 0);
+          if (shotCount > 0) {
+            const taken = getTakenChoicesByCategory(character, 'Arcane Shot');
+            const avail = ARCANE_ARCHER_SHOTS.filter(s => !taken.has(s));
+            const picked = pickManyRandom(avail, shotCount);
+            if (picked.length > 0) {
+              addUniqueFeatureChoice(character, levelEntry, 'Arcane Shots', picked.join(', '));
+              picked.forEach(s => character.features.choices.push({ category: 'Arcane Shot', value: s, level: totalLvl }));
+            }
+          }
+        }
+      }
+
+      if (clsName === 'Paladin') {
+        if (clsLvl === 2) {
+          const takenFS = getTakenChoicesByCategory(character, 'Fighting Style');
+          const availFS = FIGHTING_STYLES.Paladin.filter(f => !takenFS.has(f));
+          addUniqueFeatureChoice(character, levelEntry, 'Fighting Style', pickRandom(availFS.length ? availFS : FIGHTING_STYLES.Paladin));
+        }
+      }
+
+      if (clsName === 'Ranger') {
+        if ([1, 6, 10].includes(clsLvl)) {
+          const takenFE = getTakenChoicesByCategory(character, 'Favoured Enemy');
+          const availFE = RANGER_FAVOURED_ENEMY.filter(fe => !takenFE.has(fe.name));
+          const chosenFE = pickRandom(availFE);
+          if (chosenFE) {
+            addUniqueFeatureChoice(character, levelEntry, 'Favoured Enemy', chosenFE.name);
+            if (chosenFE.skill && !character.features.skills.includes(chosenFE.skill)) {
+              character.features.skills.push(chosenFE.skill);
+            }
+          }
+
+          const takenNE = getTakenChoicesByCategory(character, 'Natural Explorer');
+          const availNE = RANGER_NATURAL_EXPLORER.filter(ne => !takenNE.has(ne.name));
+          const chosenNE = pickRandom(availNE);
+          if (chosenNE) {
+            addUniqueFeatureChoice(character, levelEntry, 'Natural Explorer', chosenNE.name);
+            if (chosenNE.skill && !character.features.skills.includes(chosenNE.skill)) {
+              character.features.skills.push(chosenNE.skill);
+            }
+          }
+        }
+        if (clsLvl === 2) {
+          const takenFS = getTakenChoicesByCategory(character, 'Fighting Style');
+          const availFS = FIGHTING_STYLES.Ranger.filter(f => !takenFS.has(f));
+          addUniqueFeatureChoice(character, levelEntry, 'Fighting Style', pickRandom(availFS.length ? availFS : FIGHTING_STYLES.Ranger));
+        }
+        if (sub === 'Hunter') {
+          if (clsLvl === 3) addUniqueFeatureChoice(character, levelEntry, 'Hunter\'s Prey', pickRandom(HUNTER_PREY_OPTIONS));
+          if (clsLvl === 7) addUniqueFeatureChoice(character, levelEntry, 'Defensive Tactics', pickRandom(HUNTER_DEFENSIVE_TACTICS));
+          if (clsLvl === 11) addUniqueFeatureChoice(character, levelEntry, 'Multiattack', pickRandom(HUNTER_MULTIATTACK));
+        }
+        if (sub === 'Swarmkeeper' && clsLvl === 3) {
+          addUniqueFeatureChoice(character, levelEntry, 'Swarm', pickRandom(SWARMKEEPER_SWARMS));
+        }
+      }
+
+      if (clsName === 'Rogue') {
+        if (clsLvl === 1 || clsLvl === 6) {
+          grantUniqueExpertise(character, levelEntry, 2, null, 'Expertise');
+        }
+      }
+
+      if (clsName === 'Sorcerer') {
+        if (sub === 'Draconic Bloodline' && clsLvl === 1) {
+          addUniqueFeatureChoice(character, levelEntry, 'Draconic Ancestor', pickRandom(DRACONIC_ANCESTORS));
+        }
+        const metaGain = clsLvl === 2 ? 2 : ([3, 10, 17].includes(clsLvl) ? 1 : 0);
+        if (metaGain > 0) {
+          const metaPool = clsLvl === 2 ? SORCERER_METAMAGIC_LV2 : SORCERER_METAMAGIC_ALL;
+          const takenMeta = getTakenChoicesByCategory(character, 'Metamagic');
+          const availMeta = metaPool.filter(m => !takenMeta.has(m));
+          const pickedMeta = pickManyRandom(availMeta, metaGain);
+          if (pickedMeta.length > 0) {
+            addUniqueFeatureChoice(character, levelEntry, 'Metamagic', pickedMeta.join(', '));
+            pickedMeta.forEach(m => character.features.choices.push({ category: 'Metamagic', value: m, level: totalLvl }));
+          }
+        }
+      }
+
+      if (clsName === 'Warlock') {
+        if (clsLvl === 3) {
+          addUniqueFeatureChoice(character, levelEntry, 'Pact Boon', pickRandom(WARLOCK_PACT_BOONS));
+        }
+        const invGain = clsLvl === 2 ? 2 : ([5, 7, 9, 12, 15, 18].includes(clsLvl) ? 1 : 0);
+        if (invGain > 0) {
+          const pactChoice = (character.features.choices.find(c => c.category === 'Pact Boon') || {}).value || null;
+          const takenInv = getTakenChoicesByCategory(character, 'Invocation');
+          const availInv = WARLOCK_INVOCATIONS.filter(inv => {
+            if (takenInv.has(inv.name)) return false;
+            if (inv.minLvl > clsLvl) return false;
+            if (inv.pact && inv.pact !== pactChoice) return false;
+            return true;
+          });
+          const pickedInv = pickManyRandom(availInv, invGain).map(i => i.name);
+          if (pickedInv.length > 0) {
+            addUniqueFeatureChoice(character, levelEntry, 'Eldritch Invocations', pickedInv.join(', '));
+            pickedInv.forEach(v => character.features.choices.push({ category: 'Invocation', value: v, level: totalLvl }));
+          }
+        }
+      }
+    }
+
+    function recomputeAllFeaturesForCharacter(character) {
+      character.features = { skills: [], expertise: [], choices: [] };
+      for (const entry of character.levels) {
+        rollClassFeaturesForLevelEntry(character, entry);
+      }
+    }
+
+    function getClassBreakdown(character) {
+      const counts = {};
+      for (const entry of character.levels) {
+        counts[entry.className] = (counts[entry.className] || 0) + 1;
+      }
+      return counts;
+    }
+
+    function getEligibleClasses(character, partyTakenLv1Classes = []) {
+      const counts = getClassBreakdown(character);
+      const currentClasses = Object.keys(counts);
+      const maxClasses = appState.maxClassesPerChar;
+
+      let pool = [];
+      if (currentClasses.length >= maxClasses) {
+        pool = [...currentClasses];
+      } else {
+        pool = [...CLASS_NAMES];
+      }
+
+      if (character.levels.length === 0 && appState.uniqueLevelOneAcrossParty && partyTakenLv1Classes.length > 0) {
+        const filtered = pool.filter(cls => !partyTakenLv1Classes.includes(cls));
+        if (filtered.length > 0) {
+          pool = filtered;
+        }
+      }
+
+      return pool;
+    }
+
+    function rollSingleLevelForCharacter(character, partyTakenLv1Classes = [], levelCapOverride = null) {
+      const cap = levelCapOverride !== null ? levelCapOverride : getMaxCharacterLevel();
+      if (character.levels.length >= cap) return null;
+
+      const eligibleClasses = getEligibleClasses(character, partyTakenLv1Classes);
+      const chosenClass = pickRandom(eligibleClasses);
+
+      const counts = getClassBreakdown(character);
+      const newClassLevel = (counts[chosenClass] || 0) + 1;
+      const newTotalLevel = character.levels.length + 1;
+
+      const classData = BG3_CLASSES[chosenClass];
+      let unlockedSubclass = null;
+
+      if (newClassLevel === classData.subclassLevel) {
+        unlockedSubclass = pickRandom(classData.subclasses);
+        character.lockedSubclasses[chosenClass] = unlockedSubclass;
+      }
+
+      let rolledFeat = null;
+      if (classData.featLevels.includes(newClassLevel)) {
+        const baseFeat = pickRandom(BG3_FEATS);
+        rolledFeat = rollFeatWithDetails(baseFeat);
+      }
+
+      const levelEntry = {
+        totalLevel: newTotalLevel,
+        className: chosenClass,
+        classLevel: newClassLevel,
+        unlockedSubclass,
+        feat: rolledFeat,
+        classChoices: [],
+        learnedCantrips: [],
+        learnedSpells: [],
+        bonusSpells: []
+      };
+
+      character.levels.push(levelEntry);
+      rollClassFeaturesForLevelEntry(character, levelEntry);
+      rollSpellsForLevelEntry(character, levelEntry);
+      return levelEntry;
+    }
+
+    function rebuildLockedSubclasses(character) {
+      const preserved = { ...character.lockedSubclasses };
+      character.lockedSubclasses = {};
+      for (const entry of character.levels) {
+        const reqLvl = BG3_CLASSES[entry.className].subclassLevel;
+        if (entry.classLevel === reqLvl) {
+          if (!entry.unlockedSubclass) {
+            entry.unlockedSubclass = preserved[entry.className] || pickRandom(BG3_CLASSES[entry.className].subclasses);
+          }
+          character.lockedSubclasses[entry.className] = entry.unlockedSubclass;
+        } else {
+          entry.unlockedSubclass = null;
+        }
+      }
+      recomputeAllFeaturesForCharacter(character);
+      recomputeAllSpellsForCharacter(character);
+    }
+
+    // =========================================================================
+    // 4. USER ACTIONS, CHARACTER CREATION, ACT REROLLS & SAVE/LOAD SLOTS
+    // =========================================================================
+
+    function triggerDiceAnimation(label, callback) {
+      const headerIcon = document.getElementById('header-d20-icon');
+      if (headerIcon) {
+        headerIcon.classList.remove('animate-d20');
+        void headerIcon.offsetWidth;
+        headerIcon.classList.add('animate-d20');
+      }
+      setTimeout(callback, 130);
+    }
+
+    function rerollCharacterPreparedSpells(charId) {
+      const char = appState.party.find(c => c.id === charId);
+      if (!char) return;
+      triggerDiceAnimation(`Long Rest Spell Prep for ${char.name}...`, () => {
+        rollPreparedSpellsForCharacter(char);
+        saveState();
+        renderParty();
+        showToast(`${char.name} took a Long Rest and prepared a fresh spell loadout!`);
+      });
+    }
+
+    function rerollCharacterCreation(charId) {
+      const char = appState.party.find(c => c.id === charId);
+      if (!char) return;
+      const otherOrigins = appState.party
+        .filter(c => c.id !== charId)
+        .map(c => c.profile?.origin)
+        .filter(Boolean);
+
+      triggerDiceAnimation(`Rolling Character Creation for ${char.name}...`, () => {
+        char.profile = rollCharacterCreationProfile(otherOrigins);
+        recomputeAllFeaturesForCharacter(char);
+        recomputeAllSpellsForCharacter(char);
+        saveState();
+        renderParty();
+        showToast(`${char.name}: ${char.profile.origin} • ${char.profile.race} (${char.profile.background})`);
+      });
+    }
+
+    function rerollCharacterStatsOnly(charId) {
+      const char = appState.party.find(c => c.id === charId);
+      if (!char) return;
+      triggerDiceAnimation(`Rolling 27-Point Buy Stats for ${char.name}...`, () => {
+        char.profile.stats = generateRandom27PointBuy();
+        recomputeAllSpellsForCharacter(char);
+        saveState();
+        renderParty();
+        showToast(`${char.name}'s ability scores re-rolled (+2 ${STAT_SHORT[char.profile.stats.plus2Stat]}, +1 ${STAT_SHORT[char.profile.stats.plus1Stat]})!`);
+      });
+    }
+
+    function rerollAllCharacterCreations() {
+      triggerDiceAnimation('Rolling Character Creation for Co-op Party...', () => {
+        const usedOrigins = [];
+        for (const char of appState.party) {
+          if (char.memberType === 'companion' || char.memberType === 'hireling') {
+            char.profile.stats = generateRandom27PointBuy();
+          } else {
+            char.profile = rollCharacterCreationProfile(usedOrigins);
+            usedOrigins.push(char.profile.origin);
+          }
+          recomputeAllFeaturesForCharacter(char);
+          recomputeAllSpellsForCharacter(char);
+        }
+        saveState();
+        renderParty();
+        showToast('Randomized Character Creation & 27-Point Buy Stats for the party!');
+      });
+    }
+
+    function levelUpCharacter(charId) {
+      const char = appState.party.find(c => c.id === charId);
+      if (!char) return;
+      const maxLvl = getMaxCharacterLevel();
+      if (char.levels.length >= maxLvl) {
+        showToast(
+          !appState.level20ModEnabled && char.levels.length > 12
+            ? `${char.name} is Lv.${char.levels.length} (Level 20 Mod is currently OFF)!`
+            : `${char.name} has already reached Level ${maxLvl}!`,
+          'crimson'
+        );
+        return;
+      }
+
+      const takenLv1 = appState.uniqueLevelOneAcrossParty
+        ? appState.party.filter(c => c.id !== charId && c.levels.length > 0).map(c => c.levels[0].className)
+        : [];
+
+      triggerDiceAnimation(`Rolling Level ${char.levels.length + 1} for ${char.name}...`, () => {
+        const entry = rollSingleLevelForCharacter(char, takenLv1);
+        if ((char.memberType || 'player') === 'player') {
+          syncCompanionsToTargetLevel(getTargetPartyLevel());
+        }
+        saveState();
+        renderParty();
+        if (entry) {
+          let msg = `${char.name} rolled ${entry.className} ${entry.classLevel}!`;
+          if (entry.unlockedSubclass) msg += ` Subclass: ${entry.unlockedSubclass}!`;
+          if (entry.feat) msg += ` Feat: ${entry.feat}!`;
+          showToast(msg);
+        }
+      });
+    }
+
+    function partyLevelUp() {
+      const maxLvl = getMaxCharacterLevel();
+      const eligible = appState.party.filter(c => c.levels.length < maxLvl);
+      if (eligible.length === 0) {
+        showToast(`Everyone in the party is already at or above Level ${maxLvl}!`, 'crimson');
+        return;
+      }
+
+      triggerDiceAnimation('Rolling Next Level for the Entire Party...', () => {
+        const takenLv1 = appState.uniqueLevelOneAcrossParty
+          ? appState.party.filter(c => c.levels.length > 0).map(c => c.levels[0].className)
+          : [];
+
+        for (const char of eligible) {
+          const entry = rollSingleLevelForCharacter(char, takenLv1);
+          if (entry && entry.totalLevel === 1 && appState.uniqueLevelOneAcrossParty) {
+            takenLv1.push(entry.className);
+          }
+        }
+        syncCompanionsToTargetLevel(getTargetPartyLevel());
+        saveState();
+        renderParty();
+        showToast(`Rolled next level for ${eligible.length} party member(s)!`);
+      });
+    }
+
+    function simulateCharacterFullBuild(charId) {
+      const char = appState.party.find(c => c.id === charId);
+      if (!char) return;
+      const maxLvl = getMaxCharacterLevel();
+      if (char.levels.length >= maxLvl) {
+        showToast(`${char.name} is already at or above Level ${maxLvl}!`, 'crimson');
+        return;
+      }
+
+      triggerDiceAnimation(`Dooming ${char.name} to Level ${maxLvl}...`, () => {
+        const takenLv1 = appState.uniqueLevelOneAcrossParty
+          ? appState.party.filter(c => c.id !== charId && c.levels.length > 0).map(c => c.levels[0].className)
+          : [];
+
+        while (char.levels.length < maxLvl) {
+          rollSingleLevelForCharacter(char, takenLv1, maxLvl);
+        }
+        if ((char.memberType || 'player') === 'player') {
+          syncCompanionsToTargetLevel(getTargetPartyLevel());
+        }
+        saveState();
+        renderParty();
+        showToast(`${char.name}'s full 1–${maxLvl} fate has been sealed!`);
+      });
+    }
+
+    function simulateAllFullBuilds() {
+      const maxLvl = getMaxCharacterLevel();
+      const eligible = appState.party.filter(c => c.levels.length < maxLvl);
+      if (eligible.length === 0) {
+        showToast(`Everyone is already Level ${maxLvl}!`, 'crimson');
+        return;
+      }
+
+      triggerDiceAnimation(`Simulating Full 1–${maxLvl} Chaos Builds...`, () => {
+        const takenLv1 = appState.uniqueLevelOneAcrossParty
+          ? appState.party.filter(c => c.levels.length > 0).map(c => c.levels[0].className)
+          : [];
+
+        for (const char of appState.party) {
+          while (char.levels.length < maxLvl) {
+            const entry = rollSingleLevelForCharacter(char, takenLv1, maxLvl);
+            if (entry && entry.totalLevel === 1 && appState.uniqueLevelOneAcrossParty) {
+              takenLv1.push(entry.className);
+            }
+          }
+        }
+        saveState();
+        renderParty();
+        showToast(`Simulated full 1–${maxLvl} builds for the entire party!`);
+      });
+    }
+
+    function useEmergencyReroll(charId) {
+      const char = appState.party.find(c => c.id === charId);
+      if (!char || !char.rerollAvailable || char.levels.length === 0) return;
+
+      const popped = char.levels.pop();
+      char.rerollAvailable = false;
+      rebuildLockedSubclasses(char);
+
+      const takenLv1 = appState.uniqueLevelOneAcrossParty
+        ? appState.party.filter(c => c.id !== charId && c.levels.length > 0).map(c => c.levels[0].className)
+        : [];
+
+      triggerDiceAnimation(`Spending Emergency Reroll for ${char.name}...`, () => {
+        const newEntry = rollSingleLevelForCharacter(char, takenLv1);
+        saveState();
+        renderParty();
+        showToast(
+          `Rerolled Lv.${popped.totalLevel}: ${popped.className} → ${newEntry.className} ${newEntry.classLevel}!`,
+          'crimson'
+        );
+      });
+    }
+
+    function undoLastLevel(charId) {
+      const char = appState.party.find(c => c.id === charId);
+      if (!char || char.levels.length === 0) return;
+      char.levels.pop();
+      rebuildLockedSubclasses(char);
+      saveState();
+      renderParty();
+      showToast(`Reverted last level for ${char.name}.`);
+    }
+
+    // =========================================================================
+    // 4B. ACT COMPLETION & WITHERS FORCED REROLL PROTOCOL
+    // =========================================================================
+
+    function setCurrentAct(actNum) {
+      appState.currentAct = actNum;
+      saveState();
+      renderParty();
+    }
+
+    function toggleKeepOriginOnAct(checked) {
+      appState.keepOriginOnActReroll = checked;
+      saveState();
+    }
+
+    function toggleLevel20Mod(checked) {
+      appState.level20ModEnabled = checked;
+      saveState();
+      renderParty();
+      showToast(
+        checked
+          ? '⚔️ Level 20 Mod ENABLED! Max level cap raised to 20 (with Lv.16 & Lv.19 feats).'
+          : 'Standard Level 12 Cap restored.',
+        checked ? 'gold' : 'crimson'
+      );
+    }
+
+    function formatBuildSummary(char) {
+      const breakdown = getClassBreakdown(char);
+      const entries = Object.entries(breakdown);
+      if (entries.length === 0) return 'Unleveled (Lv.0)';
+      return entries.map(([cls, cnt]) => {
+        const sub = char.lockedSubclasses[cls];
+        return `${cls} ${cnt}${sub ? ` (${sub})` : ''}`;
+      }).join(' / ');
+    }
+
+    function triggerActCompletionReroll() {
+      const completedAct = appState.currentAct;
+      const nextAct = completedAct < 3 ? completedAct + 1 : 3;
+      const advanceAct = completedAct < 3;
+
+      triggerDiceAnimation(
+        advanceAct
+          ? `Act ${completedAct} Complete! Withers is forcing a full Act ${nextAct} respec...`
+          : `Act 3 Chaos Surge! Withers is forcing a full respec...`,
+        () => {
+          const summaryBlocks = [];
+          const usedOrigins = [];
+
+          for (const char of appState.party) {
+            const preservedLevelCount = char.levels.length;
+
+            if (preservedLevelCount > 0) {
+              char.actHistory.push({
+                act: completedAct,
+                summary: formatBuildSummary(char),
+                levelCount: preservedLevelCount
+              });
+            }
+
+            if (!appState.keepOriginOnActReroll && (char.memberType || 'player') === 'player') {
+              char.profile = rollCharacterCreationProfile(usedOrigins);
+              usedOrigins.push(char.profile.origin);
+            } else if (!appState.keepOriginOnActReroll && (char.memberType === 'companion' || char.memberType === 'hireling')) {
+              char.profile.stats = generateRandom27PointBuy();
+            }
+
+            char.levels = [];
+            char.lockedSubclasses = {};
+            char.features = { skills: [], expertise: [], choices: [] };
+            char.spells = { knownCantrips: [], knownSpells: [], preparedSpells: [] };
+            char.rerollAvailable = true;
+
+            const takenLv1 = appState.uniqueLevelOneAcrossParty
+              ? appState.party.filter(c => c.id !== char.id && c.levels.length > 0).map(c => c.levels[0].className)
+              : [];
+
+            for (let i = 0; i < preservedLevelCount; i++) {
+              rollSingleLevelForCharacter(char, takenLv1, preservedLevelCount);
+            }
+
+            summaryBlocks.push({
+              name: char.name,
+              level: preservedLevelCount,
+              profileLine: `${char.profile.origin} • ${char.profile.race} • ${char.profile.background}`,
+              buildSummary: preservedLevelCount > 0
+                ? formatBuildSummary(char)
+                : 'Level 0 (Ready to roll Level 1)'
+            });
+          }
+
+          syncCompanionsToTargetLevel(getTargetPartyLevel());
+          appState.currentAct = nextAct;
+          saveState();
+          renderParty();
+          openWithersModal(completedAct, nextAct, advanceAct, summaryBlocks);
+        }
+      );
+    }
+
+    function openWithersModal(completedAct, nextAct, advanceAct, summaryBlocks) {
+      const modal = document.getElementById('withers-modal');
+      const title = document.getElementById('withers-modal-title');
+      const subtitle = document.getElementById('withers-modal-subtitle');
+      const body = document.getElementById('withers-modal-body');
+
+      title.textContent = advanceAct
+        ? `Act ${completedAct} Complete — Welcome to Act ${nextAct}`
+        : `Act 3 Forced Chaos Respec!`;
+      subtitle.textContent = appState.keepOriginOnActReroll
+        ? 'Withers has wiped all classes, subclasses, spells & feats—preserving your Origin & Base Stats.'
+        : 'Full Reincarnation! Origin, Race, Stats, Classes, Spells & Feats have all been rerolled.';
+
+      body.innerHTML = summaryBlocks.map(b => `
+        <div class="p-3 rounded-xl bg-obsidian/90 border border-amber-500/30 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-serif font-bold text-amber-200 text-sm">${escapeHtml(b.name)}</span>
+            <span class="px-2 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-500/40 text-[11px] font-bold">
+              Lv.${b.level}
+            </span>
+          </div>
+          <div class="text-[11px] text-gray-400">${escapeHtml(b.profileLine)}</div>
+          <div class="text-xs font-semibold text-purple-300 pt-1">
+            New Act ${nextAct} Fate: <span class="text-amber-100">${escapeHtml(b.buildSummary)}</span>
+          </div>
+        </div>
+      `).join('');
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeWithersModal() {
+      const modal = document.getElementById('withers-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // 4C. SAVE & LOAD RUNS / BUILD PROFILES MANAGER
+    // =========================================================================
+
+    function updateActiveRunNameLive(val) {
+      appState.runName = val.trim() || 'Honour Chaos Co-op';
+      saveState();
+      const lbl = document.getElementById('active-run-name-label');
+      if (lbl) lbl.textContent = appState.runName;
+    }
+
+    function openSaveLoadModal(focusMode = 'save') {
+      const modal = document.getElementById('save-load-modal');
+      const input = document.getElementById('save-run-name-input');
+      const summary = document.getElementById('modal-active-summary');
+
+      if (input) {
+        input.value = appState.runName;
+      }
+      if (summary) {
+        const maxPartyLvl = appState.party.length > 0 ? Math.max(...appState.party.map(c => c.levels.length)) : 0;
+        summary.textContent = `Act ${appState.currentAct} • Max Lv.${maxPartyLvl} • ${appState.party.length} Adventurer(s)`;
+      }
+
+      renderSavedRunsList();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (focusMode === 'save' && input) {
+        setTimeout(() => {
+          input.focus();
+          input.select();
+        }, 50);
+      }
+    }
+
+    function closeSaveLoadModal() {
+      const modal = document.getElementById('save-load-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveCurrentRunAsNewSlot() {
+      const input = document.getElementById('save-run-name-input');
+      const chosenName = (input && input.value.trim()) ? input.value.trim() : (appState.runName || 'Chaos Run');
+      appState.runName = chosenName;
+      saveState();
+
+      const snapshot = JSON.parse(JSON.stringify(appState));
+      const newSlot = {
+        id: 'save_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+        name: chosenName,
+        updatedAt: new Date().toISOString(),
+        state: snapshot
+      };
+
+      savedRuns.unshift(newSlot);
+      persistSavedRuns();
+      renderSavedRunsList();
+      renderParty();
+      showToast(`Saved "${chosenName}" to your build library!`);
+    }
+
+    function overwriteSavedSlot(slotId) {
+      const slot = savedRuns.find(s => s.id === slotId);
+      if (!slot) return;
+      const input = document.getElementById('save-run-name-input');
+      const chosenName = (input && input.value.trim()) ? input.value.trim() : slot.name;
+      appState.runName = chosenName;
+      saveState();
+
+      slot.name = chosenName;
+      slot.updatedAt = new Date().toISOString();
+      slot.state = JSON.parse(JSON.stringify(appState));
+      persistSavedRuns();
+      renderSavedRunsList();
+      renderParty();
+      showToast(`Overwrote slot "${slot.name}" with current progress!`);
+    }
+
+    function renameSavedSlot(slotId, newName) {
+      const slot = savedRuns.find(s => s.id === slotId);
+      if (!slot) return;
+      const trimmed = newName.trim();
+      if (!trimmed) return;
+      slot.name = trimmed;
+      if (slot.state) slot.state.runName = trimmed;
+      persistSavedRuns();
+      showToast(`Renamed saved build to "${trimmed}".`);
+    }
+
+    function loadSavedSlot(slotId) {
+      const slot = savedRuns.find(s => s.id === slotId);
+      if (!slot || !slot.state) return;
+      const restored = sanitizeAppState(JSON.parse(JSON.stringify(slot.state)));
+      if (!restored) {
+        showToast('Could not load saved slot — data was empty.', 'crimson');
+        return;
+      }
+      restored.runName = slot.name;
+      appState = restored;
+      saveState();
+      closeSaveLoadModal();
+      renderParty();
+      showToast(`Loaded "${slot.name}"!`);
+    }
+
+    function deleteSavedSlot(slotId) {
+      const idx = savedRuns.findIndex(s => s.id === slotId);
+      if (idx === -1) return;
+      const removedName = savedRuns[idx].name;
+      savedRuns.splice(idx, 1);
+      persistSavedRuns();
+      renderSavedRunsList();
+      showToast(`Deleted saved slot "${removedName}".`, 'crimson');
+    }
+
+    function renderSavedRunsList() {
+      const container = document.getElementById('saved-runs-list');
+      if (!container) return;
+
+      if (savedRuns.length === 0) {
+        container.innerHTML = `
+          <div class="p-6 rounded-xl bg-obsidian/60 border border-dashed border-gray-800 text-center text-xs text-gray-400">
+            No saved runs yet! Enter a run name above and tap <strong class="text-emerald-300">💾 Save New Slot</strong> to bookmark your builds before rolling a new party.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = savedRuns.map(slot => {
+        const st = slot.state || {};
+        const actNum = st.currentAct || 1;
+        const partyList = Array.isArray(st.party) ? st.party : [];
+        const dateStr = slot.updatedAt ? new Date(slot.updatedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+
+        const rosterSummary = partyList.map(c => {
+          const lv = Array.isArray(c.levels) ? c.levels.length : 0;
+          const orig = c.profile?.origin || 'Tav';
+          return `${c.name} (${orig} Lv.${lv})`;
+        }).join(' • ');
+
+        return `
+          <div class="p-3 rounded-xl bg-obsidian/90 border border-gray-800 hover:border-amber-500/40 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="px-1.5 py-0.2 rounded text-[10px] font-serif font-bold uppercase bg-amber-950/90 text-amber-300 border border-amber-500/40 shrink-0">
+                  Act ${actNum}
+                </span>
+                <input
+                  type="text"
+                  value="${escapeHtml(slot.name)}"
+                  onchange="renameSavedSlot('${slot.id}', this.value)"
+                  title="Click to rename this saved build"
+                  class="w-full bg-transparent font-serif font-bold text-sm text-amber-200 focus:outline-none focus:border-b focus:border-amber-400 truncate"
+                />
+              </div>
+              <div class="text-[11px] text-gray-300 truncate">${escapeHtml(rosterSummary || 'Empty Party')}</div>
+              <div class="text-[10px] text-gray-500">Saved ${escapeHtml(dateStr)}</div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <button onclick="loadSavedSlot('${slot.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-500 text-obsidian transition cursor-pointer">
+                Load
+              </button>
+              <button onclick="overwriteSavedSlot('${slot.id}')" title="Overwrite this slot with your current active party" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slateCard hover:bg-slate-800 text-emerald-300 border border-emerald-700/40 transition cursor-pointer">
+                Overwrite
+              </button>
+              <button onclick="deleteSavedSlot('${slot.id}')" title="Delete this saved slot" class="p-1.5 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-950/40 transition cursor-pointer">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function exportAllSavesToFile() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        activeRun: appState,
+        savedRuns
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'bg3_chaos_saves.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported bg3_chaos_saves.json backup!');
+    }
+
+    function importSavesFromFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          let importedCount = 0;
+
+          if (Array.isArray(parsed.savedRuns)) {
+            const existingIds = new Set(savedRuns.map(s => s.id));
+            for (const item of parsed.savedRuns) {
+              if (item && item.state && !existingIds.has(item.id)) {
+                savedRuns.push(item);
+                importedCount++;
+              }
+            }
+          }
+          if (parsed.activeRun && Array.isArray(parsed.activeRun.party)) {
+            const cleanActive = sanitizeAppState(parsed.activeRun);
+            if (cleanActive) {
+              savedRuns.unshift({
+                id: 'import_' + Date.now(),
+                name: (cleanActive.runName || 'Imported Run') + ' (Imported)',
+                updatedAt: new Date().toISOString(),
+                state: cleanActive
+              });
+              importedCount++;
+            }
+          }
+          persistSavedRuns();
+          renderSavedRunsList();
+          showToast(`Imported ${importedCount} run(s) from backup!`);
+        } catch (err) {
+          showToast('Invalid JSON backup file.', 'crimson');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function updateMaxClasses(value) {
+      appState.maxClassesPerChar = parseInt(value, 10);
+      saveState();
+      showToast(`Updated max classes per character to ${value === '12' ? 'Unlimited (12)' : value}.`);
+    }
+
+    function toggleUniqueStart(checked) {
+      appState.uniqueLevelOneAcrossParty = checked;
+      saveState();
+    }
+
+    function updateCharacterName(charId, newName) {
+      const char = appState.party.find(c => c.id === charId);
+      if (!char) return;
+      char.name = newName.trim() || 'Unnamed Adventurer';
+      saveState();
+    }
+
+    function openRecruitModal() {
+      if (appState.party.length >= 4) {
+        showToast('Maximum party size in BG3 is 4 adventurers!', 'crimson');
+        return;
+      }
+      const targetLvl = getTargetPartyLevel();
+      const targetLbl = document.getElementById('recruit-target-level-label');
+      if (targetLbl) targetLbl.textContent = `Lv.${targetLvl}`;
+
+      const existingNames = new Set(appState.party.map(c => c.name));
+
+      const compGrid = document.getElementById('recruit-companions-grid');
+      if (compGrid) {
+        compGrid.innerHTML = BG3_COMPANIONS_ROSTER.map(c => {
+          const alreadyIn = existingNames.has(c.name);
+          return `
+            <button 
+              onclick="recruitSpecificPreset('companion', '${escapeHtml(c.name)}')"
+              ${alreadyIn ? 'disabled' : ''}
+              class="p-2 rounded-lg border text-left transition ${
+                alreadyIn
+                  ? 'bg-obsidian/40 border-gray-800 text-gray-600 cursor-not-allowed'
+                  : 'bg-obsidian/90 hover:bg-teal-950/60 border-teal-800/40 hover:border-teal-400/60 text-gray-200 cursor-pointer'
+              }">
+              <div class="font-serif font-bold text-xs text-teal-200 truncate">${escapeHtml(c.name)}</div>
+              <div class="text-[10px] text-gray-400 truncate">${escapeHtml(c.race)}</div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      const hireGrid = document.getElementById('recruit-hirelings-grid');
+      if (hireGrid) {
+        hireGrid.innerHTML = BG3_HIRELINGS_ROSTER.map(h => {
+          const alreadyIn = existingNames.has(h.name);
+          return `
+            <button 
+              onclick="recruitSpecificPreset('hireling', '${escapeHtml(h.name)}')"
+              ${alreadyIn ? 'disabled' : ''}
+              class="p-2 rounded-lg border text-left transition ${
+                alreadyIn
+                  ? 'bg-obsidian/40 border-gray-800 text-gray-600 cursor-not-allowed'
+                  : 'bg-obsidian/90 hover:bg-indigo-950/60 border-indigo-800/40 hover:border-indigo-400/60 text-gray-200 cursor-pointer'
+              }">
+              <div class="font-serif font-bold text-xs text-indigo-200 truncate">${escapeHtml(h.name)}</div>
+              <div class="text-[10px] text-gray-400 truncate">${escapeHtml(h.race)}</div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      const modal = document.getElementById('recruit-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeRecruitModal() {
+      const modal = document.getElementById('recruit-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function finalizeRecruitedMember(newChar) {
+      const targetLvl = Math.min(getMaxCharacterLevel(), getTargetPartyLevel());
+      const takenLv1 = appState.uniqueLevelOneAcrossParty
+        ? appState.party.filter(c => c.levels.length > 0).map(c => c.levels[0].className)
+        : [];
+
+      while (newChar.levels.length < targetLvl) {
+        rollSingleLevelForCharacter(newChar, takenLv1, targetLvl);
+      }
+
+      appState.party.push(newChar);
+      saveState();
+      closeRecruitModal();
+      renderParty();
+      showToast(
+        targetLvl > 0
+          ? `Recruited ${newChar.name} (${newChar.memberType === 'hireling' ? 'Hireling' : 'Companion'}) — auto-rolled to matching Lv.${targetLvl}!`
+          : `Recruited ${newChar.name} to the party!`
+      );
+    }
+
+    function recruitSpecificPreset(type, name) {
+      if (appState.party.length >= 4) return;
+      const roster = type === 'hireling' ? BG3_HIRELINGS_ROSTER : BG3_COMPANIONS_ROSTER;
+      const preset = roster.find(r => r.name === name);
+      if (!preset) return;
+      const newChar = createCharacter(preset.name, [], preset);
+      finalizeRecruitedMember(newChar);
+    }
+
+    function recruitRandomCompanionOrHireling(type) {
+      if (appState.party.length >= 4) return;
+      const existingNames = new Set(appState.party.map(c => c.name));
+      const roster = type === 'hireling' ? BG3_HIRELINGS_ROSTER : BG3_COMPANIONS_ROSTER;
+      const available = roster.filter(r => !existingNames.has(r.name));
+      const chosen = pickRandom(available.length > 0 ? available : roster);
+      const newChar = createCharacter(chosen.name, [], chosen);
+      finalizeRecruitedMember(newChar);
+    }
+
+    function recruitCustomPlayer() {
+      if (appState.party.length >= 4) return;
+      const idx = appState.party.filter(c => (c.memberType || 'player') === 'player').length + 1;
+      const usedOrigins = appState.party.map(c => c.profile?.origin).filter(Boolean);
+      const newChar = createCharacter(`Player ${idx}`, usedOrigins, null);
+      finalizeRecruitedMember(newChar);
+    }
+
+    function toggleSyncCompanions(checked) {
+      appState.syncCompanionsToParty = checked;
+      if (checked) {
+        syncCompanionsToTargetLevel(getTargetPartyLevel());
+      }
+      saveState();
+      renderParty();
+      showToast(checked ? 'Companions & Hirelings synced to party level!' : 'Companion auto-level sync disabled.');
+    }
+
+    function removePartyMember(charId) {
+      if (appState.party.length <= 1) {
+        showToast('You must have at least 1 character in your party!', 'crimson');
+        return;
+      }
+      appState.party = appState.party.filter(c => c.id !== charId);
+      saveState();
+      renderParty();
+      showToast('Removed party member.');
+    }
+
+    function openResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmResetAll() {
+      appState.currentAct = 1;
+      appState.runName = `Chaos Run #${savedRuns.length + 1}`;
+      const usedOrigins = [];
+      appState.party = appState.party.map(c => {
+        let freshProfile;
+        if (c.memberType === 'companion' || c.memberType === 'hireling') {
+          freshProfile = {
+            ...c.profile,
+            stats: generateRandom27PointBuy()
+          };
+        } else {
+          freshProfile = rollCharacterCreationProfile(usedOrigins);
+          usedOrigins.push(freshProfile.origin);
+        }
+        return {
+          ...c,
+          profile: freshProfile,
+          rerollAvailable: true,
+          levels: [],
+          lockedSubclasses: {},
+          features: { skills: [], expertise: [], choices: [] },
+          spells: { knownCantrips: [], knownSpells: [], preparedSpells: [] },
+          actHistory: []
+        };
+      });
+      saveState();
+      closeResetModal();
+      renderParty();
+      showToast('Started a fresh run back in Act 1!');
+    }
+
+    function copyDiscordExport() {
+      const maxLvl = getMaxCharacterLevel();
+      const lines = [
+        `🎲 **BG3 CHAOS RUN — ${appState.runName.toUpperCase()} (ACT ${appState.currentAct}${appState.level20ModEnabled ? ' • LV.20 MOD' : ''})** 🎲`,
+        ''
+      ];
+
+      for (const char of appState.party) {
+        const p = char.profile;
+        const st = p.stats.final;
+        const statStr = STAT_NAMES.map(s => `${STAT_SHORT[s]} ${st[s]}`).join(' | ');
+        lines.push(`**${char.name}** — ${p.origin} | ${p.race} | ${p.background} (Level ${char.levels.length}/${maxLvl})`);
+        lines.push(`> *Stats:* ${statStr} (+2 ${STAT_SHORT[p.stats.plus2Stat]}, +1 ${STAT_SHORT[p.stats.plus1Stat]})`);
+
+        if (char.levels.length > 0) {
+          for (const l of char.levels) {
+            let extras = [];
+            if (l.unlockedSubclass) extras.push(`Subclass: **${l.unlockedSubclass}**`);
+            if (l.feat) extras.push(`Feat: **${l.feat}**`);
+            if (l.classChoices && l.classChoices.length > 0) extras.push(`Picks: *${l.classChoices.join(' | ')}*`);
+            if (l.learnedCantrips && l.learnedCantrips.length > 0) extras.push(`Cantrips: *${l.learnedCantrips.join(', ')}*`);
+            if (l.learnedSpells && l.learnedSpells.length > 0) extras.push(`Spells: *${l.learnedSpells.join(', ')}*`);
+            if (l.bonusSpells && l.bonusSpells.length > 0) extras.push(`Bonus: *${l.bonusSpells.join(', ')}*`);
+            const suffix = extras.length > 0 ? ` — ${extras.join(' | ')}` : '';
+            lines.push(`> \`Lv.${String(l.totalLevel).padStart(2, '0')}\` ${l.className} ${l.classLevel}${suffix}`);
+          }
+          if (char.features?.skills?.length > 0) {
+            lines.push(`> **Skills:** ${char.features.skills.join(', ')}${char.features.expertise?.length > 0 ? ` (Expertise: ${char.features.expertise.join(', ')})` : ''}`);
+          }
+          const cantrips = (char.spells?.knownCantrips || []).map(c => c.name);
+          const prepared = (char.spells?.preparedSpells || []).map(s => s.name);
+          if (cantrips.length > 0) {
+            lines.push(`> **Cantrips:** ${cantrips.join(', ')}`);
+          }
+          if (prepared.length > 0) {
+            lines.push(`> **Active/Prepared Spells:** ${prepared.join(', ')}`);
+          }
+        } else {
+          lines.push('> *No levels rolled yet.*');
+        }
+        lines.push('');
+      }
+
+      const text = lines.join('\n');
+      const fallbackCopy = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Copied formatted Discord party sheet to clipboard!');
+        } catch (err) {
+          showToast('Could not access clipboard automatically.', 'crimson');
+        }
+        document.body.removeChild(ta);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast('Copied formatted Discord party sheet to clipboard!'))
+          .catch(() => fallbackCopy());
+      } else {
+        fallbackCopy();
+      }
+    }
+
+    function showToast(message, variant = 'gold') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const borderClass = variant === 'crimson'
+        ? 'border-red-500/70 bg-red-950/95 text-red-100'
+        : 'border-amber-400/60 bg-slateCard/95 text-amber-100';
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium animate-entry ${borderClass}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // =========================================================================
+    // 5. UI RENDERING
+    // =========================================================================
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderParty() {
+      const maxLvl = getMaxCharacterLevel();
+
+      // Update active run name & saved count badges
+      const activeRunLbl = document.getElementById('active-run-name-label');
+      if (activeRunLbl) activeRunLbl.textContent = appState.runName;
+      const savedRunsBadge = document.getElementById('saved-runs-badge');
+      if (savedRunsBadge) savedRunsBadge.textContent = String(savedRuns.length);
+
+      // Update global controls & Act UI
+      document.getElementById('max-classes-select').value = String(appState.maxClassesPerChar);
+      document.getElementById('unique-start-checkbox').checked = appState.uniqueLevelOneAcrossParty;
+      const syncCompCheckbox = document.getElementById('sync-companions-checkbox');
+      if (syncCompCheckbox) syncCompCheckbox.checked = appState.syncCompanionsToParty;
+      document.getElementById('act-keep-origin-checkbox').checked = appState.keepOriginOnActReroll;
+      document.getElementById('level20-mod-checkbox').checked = appState.level20ModEnabled;
+      document.getElementById('party-count-badge').textContent = `${appState.party.length}/4`;
+
+      const simAllBtn = document.getElementById('sim-all-btn');
+      if (simAllBtn) {
+        simAllBtn.textContent = `⚡ Full 1–${maxLvl} Sim`;
+      }
+
+      [1, 2, 3].forEach(act => {
+        const pill = document.getElementById(`act-pill-${act}`);
+        if (act === appState.currentAct) {
+          pill.className = 'px-2.5 py-0.5 rounded-md text-xs font-bold bg-amber-500 text-obsidian shadow transition cursor-pointer';
+        } else {
+          pill.className = 'px-2.5 py-0.5 rounded-md text-xs font-semibold text-gray-400 hover:text-gray-200 transition cursor-pointer';
+        }
+      });
+
+      const actBtnText = document.getElementById('complete-act-btn-text');
+      if (appState.currentAct === 1) {
+        actBtnText.textContent = 'Complete Act 1 → Force Reroll for Act 2!';
+      } else if (appState.currentAct === 2) {
+        actBtnText.textContent = 'Complete Act 2 → Force Reroll for Act 3!';
+      } else {
+        actBtnText.textContent = 'Act 3 Chaos Surge → Force Full Reroll!';
+      }
+
+      const addBtn = document.getElementById('add-member-btn');
+      addBtn.disabled = appState.party.length >= 4;
+      addBtn.classList.toggle('opacity-50', appState.party.length >= 4);
+
+      const grid = document.getElementById('party-grid');
+      if (appState.party.length >= 3) {
+        grid.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4';
+      } else {
+        grid.className = 'grid grid-cols-1 lg:grid-cols-2 gap-5';
+      }
+      grid.innerHTML = '';
+
+      appState.party.forEach((char) => {
+        const currentLvl = char.levels.length;
+        const isMaxed = currentLvl >= maxLvl;
+        const isOverCap = !appState.level20ModEnabled && currentLvl > 12;
+        const breakdown = getClassBreakdown(char);
+        const classEntries = Object.entries(breakdown);
+        const profile = char.profile;
+        const stats = profile.stats;
+
+        const card = document.createElement('article');
+        card.className = 'rounded-2xl bg-slateCard gold-border shadow-xl flex flex-col overflow-hidden';
+
+        // Build Class / Subclass Badges
+        let classBadgesHtml = '';
+        if (classEntries.length === 0) {
+          classBadgesHtml = `<span class="text-xs italic text-gray-500">Unleveled (Ready to roll Level 1)</span>`;
+        } else {
+          classBadgesHtml = classEntries.map(([cls, count]) => {
+            const sub = char.lockedSubclasses[cls];
+            return `
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-obsidian/90 border border-amber-500/35 text-xs">
+                <span class="font-bold text-amber-300">${escapeHtml(cls)} ${count}</span>
+                ${sub ? `<span class="text-gray-400">•</span><span class="text-purple-300 font-medium">${escapeHtml(sub)}</span>` : ''}
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Build 6 Ability Score Boxes
+        const statsGridHtml = STAT_NAMES.map(statName => {
+          const val = stats.final[statName];
+          const isPlus2 = stats.plus2Stat === statName;
+          const isPlus1 = stats.plus1Stat === statName;
+          const ringClass = isPlus2
+            ? 'border-amber-400/70 bg-amber-950/35'
+            : (isPlus1 ? 'border-purple-400/60 bg-purple-950/30' : 'border-gray-800 bg-obsidian/90');
+
+          return `
+            <div class="rounded-lg border ${ringClass} px-1.5 py-1.5 text-center relative">
+              ${isPlus2 ? `<span class="absolute -top-1.5 right-1 px-1 rounded bg-amber-500 text-obsidian text-[9px] font-extrabold leading-tight">+2</span>` : ''}
+              ${isPlus1 ? `<span class="absolute -top-1.5 right-1 px-1 rounded bg-purple-500 text-white text-[9px] font-extrabold leading-tight">+1</span>` : ''}
+              <div class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">${STAT_SHORT[statName]}</div>
+              <div class="text-sm font-extrabold text-gray-100 leading-tight mt-0.5">${val}</div>
+              <div class="text-[10px] font-semibold text-amber-300/90">${formatMod(val)}</div>
+            </div>
+          `;
+        }).join('');
+
+        // Build Level-by-Level Timeline
+        let timelineHtml = '';
+        if (currentLvl === 0) {
+          timelineHtml = `
+            <div class="flex-1 flex flex-col items-center justify-center text-center py-8 px-4 border border-dashed border-gray-800 rounded-xl bg-obsidian/40">
+              <span class="text-2xl mb-2">🎲</span>
+              <p class="text-xs text-gray-400">Hit <strong class="text-amber-300">Roll Next Level</strong> to discover ${escapeHtml(char.name)}'s starting class!</p>
+            </div>
+          `;
+        } else {
+          timelineHtml = `
+            <div class="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+              ${char.levels.map(lvl => `
+                <div class="p-2.5 rounded-lg bg-obsidian/85 border border-gray-800/90 hover:border-amber-500/30 transition animate-entry">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="w-6 h-6 rounded-md bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold text-xs flex items-center justify-center shrink-0">
+                        ${lvl.totalLevel}
+                      </span>
+                      <span class="font-semibold text-sm text-gray-100">${escapeHtml(lvl.className)}</span>
+                      <span class="text-xs px-1.5 py-0.5 rounded bg-gray-800 text-gray-300 font-mono">Lv.${lvl.classLevel}</span>
+                    </div>
+                  </div>
+                  ${lvl.unlockedSubclass ? `
+                    <div class="mt-1.5 pl-8 flex items-center gap-1.5 text-xs text-purple-300">
+                      <span class="px-1.5 py-0.2 rounded bg-purple-950/90 border border-purple-500/40 text-[10px] uppercase tracking-wider font-bold">Subclass</span>
+                      <span class="font-medium">${escapeHtml(lvl.unlockedSubclass)}</span>
+                    </div>
+                  ` : ''}
+                  ${lvl.feat ? `
+                    <div class="mt-1.5 pl-8 flex items-start gap-1.5 text-xs text-amber-200">
+                      <span class="px-1.5 py-0.2 rounded bg-amber-950/90 border border-amber-500/40 text-[10px] uppercase tracking-wider font-bold shrink-0">Feat</span>
+                      <span class="font-semibold leading-tight">${escapeHtml(lvl.feat)}</span>
+                    </div>
+                  ` : ''}
+                  ${(lvl.classChoices && lvl.classChoices.length > 0) ? `
+                    <div class="mt-1.5 pl-8 flex items-start gap-1.5 text-xs text-teal-200">
+                      <span class="px-1.5 py-0.2 rounded bg-teal-950/90 border border-teal-500/40 text-[10px] uppercase tracking-wider font-bold shrink-0">Picks</span>
+                      <span class="font-medium leading-tight">${escapeHtml(lvl.classChoices.join(' • '))}</span>
+                    </div>
+                  ` : ''}
+                  ${(lvl.learnedCantrips && lvl.learnedCantrips.length > 0) ? `
+                    <div class="mt-1.5 pl-8 flex items-start gap-1.5 text-xs text-cyan-200">
+                      <span class="px-1.5 py-0.2 rounded bg-cyan-950/90 border border-cyan-500/40 text-[10px] uppercase tracking-wider font-bold shrink-0">Cantrip</span>
+                      <span class="font-medium leading-tight">${escapeHtml(lvl.learnedCantrips.join(', '))}</span>
+                    </div>
+                  ` : ''}
+                  ${(lvl.learnedSpells && lvl.learnedSpells.length > 0) ? `
+                    <div class="mt-1.5 pl-8 flex items-start gap-1.5 text-xs text-sky-200">
+                      <span class="px-1.5 py-0.2 rounded bg-sky-950/90 border border-sky-500/40 text-[10px] uppercase tracking-wider font-bold shrink-0">Spells</span>
+                      <span class="font-medium leading-tight">${escapeHtml(lvl.learnedSpells.join(', '))}</span>
+                    </div>
+                  ` : ''}
+                  ${(lvl.bonusSpells && lvl.bonusSpells.length > 0) ? `
+                    <div class="mt-1.5 pl-8 flex items-start gap-1.5 text-xs text-emerald-200">
+                      <span class="px-1.5 py-0.2 rounded bg-emerald-950/90 border border-emerald-500/40 text-[10px] uppercase tracking-wider font-bold shrink-0">Granted</span>
+                      <span class="font-medium leading-tight">${escapeHtml(lvl.bonusSpells.join(', '))}</span>
+                    </div>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }
+
+        // Grimoire & Prepared Spells Collapsible Section
+        const cantripsList = char.spells?.knownCantrips || [];
+        const knownSpellsList = char.spells?.knownSpells || [];
+        const preparedList = char.spells?.preparedSpells || [];
+        const hasAnyMagic = cantripsList.length > 0 || knownSpellsList.length > 0 || preparedList.length > 0;
+        const hasPreparedCasters = Object.keys(breakdown).some(cls => ['Wizard', 'Cleric', 'Druid', 'Paladin'].includes(cls));
+
+        let spellbookHtml = '';
+        if (hasAnyMagic) {
+          const allDisplaySpells = [];
+          const seenSpellKey = new Set();
+          for (const sp of [...preparedList, ...knownSpellsList]) {
+            const key = `${sp.level}_${sp.name}`;
+            if (!seenSpellKey.has(key)) {
+              seenSpellKey.add(key);
+              const isPrepared = preparedList.some(p => p.name === sp.name && p.level === sp.level);
+              allDisplaySpells.push({ ...sp, isPrepared });
+            }
+          }
+
+          const groupedByLvl = {};
+          for (const sp of allDisplaySpells) {
+            if (!groupedByLvl[sp.level]) groupedByLvl[sp.level] = [];
+            groupedByLvl[sp.level].push(sp);
+          }
+          const sortedLevels = Object.keys(groupedByLvl).map(Number).sort((a, b) => a - b);
+
+          spellbookHtml = `
+            <details class="mt-3 rounded-lg bg-obsidian/75 border border-sky-800/45 text-xs">
+              <summary class="px-3 py-2.5 cursor-pointer font-serif font-semibold text-sky-300 hover:text-amber-300 select-none flex items-center justify-between">
+                <span>📖 Grimoire &amp; Prepared Spells (${cantripsList.length} Cantrips, ${allDisplaySpells.length} Spells)</span>
+                <span class="text-[10px] uppercase tracking-wider text-gray-500">Toggle</span>
+              </summary>
+              <div class="px-3 pb-3 pt-1.5 border-t border-sky-900/40 space-y-2.5">
+                ${hasPreparedCasters ? `
+                  <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-gray-800/80">
+                    <span class="text-[11px] text-gray-400">Gold-ringed spells are currently <strong class="text-amber-300">Prepared</strong>.</span>
+                    <button onclick="rerollCharacterPreparedSpells('${char.id}')" class="px-2.5 py-1 rounded bg-sky-950/90 hover:bg-sky-900 text-sky-200 border border-sky-500/40 text-[11px] font-semibold transition cursor-pointer shrink-0">
+                      🎲 Long Rest: Reroll Prepared
+                    </button>
+                  </div>
+                ` : ''}
+
+                ${cantripsList.length > 0 ? `
+                  <div>
+                    <div class="text-[10px] font-serif font-bold uppercase tracking-wider text-cyan-300 mb-1">Cantrips (At-Will)</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${cantripsList.map(c => `
+                        <span class="px-2 py-0.5 rounded bg-cyan-950/75 text-cyan-100 border border-cyan-600/40 text-[11px]">
+                          ${escapeHtml(c.name)} <span class="text-[9px] text-cyan-400 opacity-80">(${escapeHtml(c.source)})</span>
+                        </span>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+
+                ${sortedLevels.map(sl => `
+                  <div>
+                    <div class="text-[10px] font-serif font-bold uppercase tracking-wider text-sky-300 mb-1">Level ${sl} Spells</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${groupedByLvl[sl].map(sp => `
+                        <span class="px-2 py-0.5 rounded text-[11px] border ${
+                          sp.isPrepared
+                            ? 'bg-amber-950/85 text-amber-100 border-amber-500/60 font-semibold'
+                            : 'bg-slateDark/90 text-gray-400 border-gray-700/80'
+                        }">
+                          ${escapeHtml(sp.name)} <span class="text-[9px] opacity-75">(${escapeHtml(sp.source)})</span>
+                        </span>
+                      `).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </details>
+          `;
+        }
+
+        // Class Features, Skills & Sub-Choices Summary Section
+        const skillList = char.features?.skills || [];
+        const expertiseList = char.features?.expertise || [];
+        const choiceList = char.features?.choices || [];
+        let featuresHtml = '';
+        if (currentLvl > 0 && (skillList.length > 0 || choiceList.length > 0)) {
+          featuresHtml = `
+            <details class="mt-3 rounded-lg bg-obsidian/75 border border-teal-800/40 text-xs">
+              <summary class="px-3 py-2.5 cursor-pointer font-serif font-semibold text-teal-300 hover:text-amber-300 select-none flex items-center justify-between">
+                <span>🎯 Skills &amp; Sub-Choices (${skillList.length} Skills, ${choiceList.length} Picks)</span>
+                <span class="text-[10px] uppercase tracking-wider text-gray-500">Toggle</span>
+              </summary>
+              <div class="px-3 pb-3 pt-1.5 border-t border-teal-900/40 space-y-2">
+                ${skillList.length > 0 ? `
+                  <div>
+                    <div class="text-[10px] font-serif font-bold uppercase tracking-wider text-teal-300 mb-1">Skill Proficiencies</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${skillList.map(sk => {
+                        const isExpert = expertiseList.includes(sk);
+                        return `
+                          <span class="px-2 py-0.5 rounded text-[11px] border ${
+                            isExpert
+                              ? 'bg-amber-950/90 text-amber-200 border-amber-500/60 font-semibold'
+                              : 'bg-slateDark/90 text-gray-300 border-gray-700/80'
+                          }">
+                            ${escapeHtml(sk)}${isExpert ? ' ★' : ''}
+                          </span>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+                ${choiceList.length > 0 ? `
+                  <div>
+                    <div class="text-[10px] font-serif font-bold uppercase tracking-wider text-purple-300 mb-1">Class &amp; Subclass Selections</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${choiceList.map(ch => `
+                        <span class="px-2 py-0.5 rounded text-[11px] bg-teal-950/70 text-teal-100 border border-teal-700/50">
+                          <span class="opacity-75">${escapeHtml(ch.category)}:</span> <strong>${escapeHtml(ch.value)}</strong>
+                        </span>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            </details>
+          `;
+        }
+
+        // Previous Act History Collapsible Section
+        let historyHtml = '';
+        if (char.actHistory && char.actHistory.length > 0) {
+          historyHtml = `
+            <details class="mt-3 rounded-lg bg-obsidian/60 border border-gray-800/90 text-xs">
+              <summary class="px-3 py-2 cursor-pointer font-serif font-semibold text-gray-400 hover:text-amber-300 select-none">
+                📜 Past Act Builds (${char.actHistory.length} Archived)
+              </summary>
+              <div class="px-3 pb-2.5 pt-1 space-y-1.5 border-t border-gray-800/80">
+                ${char.actHistory.map(h => `
+                  <div class="text-[11px] text-gray-400">
+                    <span class="font-bold text-red-300">Act ${h.act} (Lv.${h.levelCount}):</span>
+                    <span class="text-gray-300">${escapeHtml(h.summary)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </details>
+          `;
+        }
+
+        card.innerHTML = `
+          <!-- Character Header -->
+          <div class="p-3.5 sm:p-4 bg-gradient-to-b from-slateDark to-slateCard border-b border-gray-800/90">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-1 min-w-0">
+                <span class="px-2 py-0.5 rounded text-[10px] font-serif font-bold uppercase bg-amber-950/90 text-amber-300 border border-amber-600/40 shrink-0">
+                  Act ${appState.currentAct}
+                </span>
+                ${char.memberType === 'companion' ? `
+                  <span class="px-2 py-0.5 rounded text-[10px] font-serif font-bold uppercase bg-teal-950/90 text-teal-300 border border-teal-500/50 shrink-0">Companion</span>
+                ` : char.memberType === 'hireling' ? `
+                  <span class="px-2 py-0.5 rounded text-[10px] font-serif font-bold uppercase bg-indigo-950/90 text-indigo-300 border border-indigo-500/50 shrink-0">Hireling</span>
+                ` : ''}
+                <input 
+                  type="text" 
+                  value="${escapeHtml(char.name)}" 
+                  onchange="updateCharacterName('${char.id}', this.value)"
+                  aria-label="Character Name"
+                  class="w-full bg-transparent font-serif font-bold text-lg text-amber-200 focus:outline-none focus:border-b focus:border-amber-400 truncate"
+                />
+              </div>
+              <button 
+                onclick="removePartyMember('${char.id}')" 
+                title="Remove Party Member"
+                class="text-gray-500 hover:text-red-400 p-1.5 rounded transition cursor-pointer shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+
+            <!-- Randomized Character Creation Sheet -->
+            <div class="mt-3 p-3 rounded-lg bg-obsidian/75 border border-amber-700/30">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-gray-800/90">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-amber-200 truncate">${escapeHtml(profile.origin)}</div>
+                  <div class="text-[11px] text-gray-400 truncate">
+                    <span class="text-gray-200 font-medium">${escapeHtml(profile.race)}</span> • Background: <span class="text-purple-300">${escapeHtml(profile.background)}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button 
+                    onclick="rerollCharacterStatsOnly('${char.id}')" 
+                    title="Reroll 27-Point Buy Stats (+2/+1) Only"
+                    class="text-[11px] px-2.5 py-1.5 rounded bg-slateCard hover:bg-slate-800 text-purple-300 border border-purple-700/40 transition cursor-pointer">
+                    🎲 Stats
+                  </button>
+                  ${(char.memberType || 'player') === 'player' ? `
+                    <button 
+                      onclick="rerollCharacterCreation('${char.id}')" 
+                      title="Randomize Origin, Race, Background & Stats"
+                      class="text-[11px] px-2.5 py-1.5 rounded bg-slateCard hover:bg-slate-800 text-amber-300 border border-amber-700/40 transition cursor-pointer">
+                      🎲 Creation
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+
+              <!-- 6 Ability Scores -->
+              <div class="mt-2.5 grid grid-cols-6 gap-1.5">
+                ${statsGridHtml}
+              </div>
+            </div>
+
+            <!-- Level Progress Bar -->
+            <div class="mt-3 flex items-center justify-between text-xs text-gray-400">
+              <span class="font-semibold text-gray-200">
+                Character Level <span class="text-amber-400 font-bold">${currentLvl}</span> / ${maxLvl}
+                ${isOverCap ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-purple-950/90 text-purple-300 border border-purple-500/40 text-[10px]">Above Lv.12 Cap</span>` : ''}
+              </span>
+              <div class="flex items-center gap-1">
+                ${currentLvl > 0 ? `
+                  <button onclick="undoLastLevel('${char.id}')" title="Undo Last Level" class="text-[11px] text-gray-400 hover:text-amber-300 px-2 py-1 rounded bg-obsidian/70 border border-gray-800 transition cursor-pointer">
+                    ↩ Undo
+                  </button>
+                ` : ''}
+                ${!isMaxed ? `
+                  <button onclick="simulateCharacterFullBuild('${char.id}')" title="Simulate Full 1–${maxLvl} Build" class="text-[11px] text-purple-300 hover:text-purple-200 px-2 py-1 rounded bg-purple-950/50 border border-purple-700/40 transition cursor-pointer">
+                    ⚡ 1→${maxLvl}
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+            <div class="mt-1.5 w-full h-1.5 bg-obsidian rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-amber-600 to-yellow-400 transition-all duration-300" style="width: ${Math.min(100, (currentLvl / maxLvl) * 100)}%"></div>
+            </div>
+
+            <!-- Active Multiclass Summary -->
+            <div class="mt-3 flex flex-wrap gap-1.5">
+              ${classBadgesHtml}
+            </div>
+
+            <!-- Character Action Buttons -->
+            <div class="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button 
+                onclick="levelUpCharacter('${char.id}')" 
+                ${isMaxed ? 'disabled' : ''}
+                class="px-3 py-2.5 rounded-xl font-serif font-bold text-xs tracking-wide transition flex items-center justify-center gap-1.5 ${
+                  isMaxed 
+                    ? 'bg-gray-800/70 text-gray-500 cursor-not-allowed border border-gray-800' 
+                    : 'bg-gradient-to-r from-amber-600 to-yellow-600 hover:from-amber-500 hover:to-yellow-500 text-obsidian shadow-gold cursor-pointer active:scale-95'
+                }">
+                <span>🎲</span>
+                <span>${isMaxed ? `Max Level (${currentLvl})` : `Roll Level ${currentLvl + 1}`}</span>
+              </button>
+
+              <button 
+                onclick="useEmergencyReroll('${char.id}')" 
+                ${(!char.rerollAvailable || currentLvl === 0) ? 'disabled' : ''}
+                title="Each player gets ONE emergency reroll per Act on their most recent level-up!"
+                class="px-3 py-2.5 rounded-xl font-semibold text-xs transition flex items-center justify-center gap-1.5 ${
+                  (!char.rerollAvailable || currentLvl === 0)
+                    ? 'bg-obsidian/50 text-gray-600 border border-gray-800/70 cursor-not-allowed'
+                    : 'bg-crimsonDark/80 hover:bg-red-900 text-red-200 border border-red-500/40 shadow-crimson cursor-pointer active:scale-95'
+                }">
+                <span>💀</span>
+                <span>${char.rerollAvailable ? '1x Emergency Reroll' : 'Reroll Spent'}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Level-by-Level Timeline & Past Act Archive -->
+          <div class="p-3.5 sm:p-4 flex-1 flex flex-col justify-between">
+            <div>
+              ${timelineHtml}
+              ${featuresHtml}
+              ${spellbookHtml}
+            </div>
+            ${historyHtml}
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderParty();
+    });
+  </script>
+</body>
+</html>
